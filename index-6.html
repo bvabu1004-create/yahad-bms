@@ -1,0 +1,1993 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#06090d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="format-detection" content="telephone=no">
+<title>YAHAD BMS · 웹 BLE 모니터</title>
+<style>
+  :root{
+    --bg:#06090d; --bg2:#0b121a; --card:#101923; --card2:#0c141d;
+    --line:#1d2b3a; --line2:#2b3f54;
+    --txt:#e7eef6; --mut:#8ba0b6; --dim:#5c7086;
+    --cyan:#22d3ee; --green:#34d399; --amber:#fbbf24; --red:#f87171;
+    --violet:#a78bfa; --blue:#60a5fa; --pink:#f472b6; --orange:#fb923c;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; padding:0; background:var(--bg); color:var(--txt); font-family:var(--sans); font-size:16px; line-height:1.42; -webkit-text-size-adjust:100%;}
+  body{
+    min-height:100vh; min-height:100dvh;
+    background:
+      radial-gradient(1100px 480px at 50% -8%, #0f2a40 0%, rgba(15,42,64,0) 62%),
+      radial-gradient(700px 380px at 110% 30%, #1a1633 0%, rgba(26,22,51,0) 60%),
+      var(--bg);
+    background-attachment:fixed;
+  }
+  body.modal-open{overflow:hidden;}
+  button{font-family:inherit; color:inherit; touch-action:manipulation;}
+  input{font-family:inherit;}
+  code{font-family:var(--mono); font-size:0.92em; color:#bfe6ff; background:rgba(34,211,238,0.08); padding:1px 5px; border-radius:5px;}
+  [hidden]{display:none !important;}
+  .muted{color:var(--mut);} .dim{color:var(--dim);} .tiny{font-size:12px;}
+  .num{font-family:var(--mono); font-variant-numeric:tabular-nums; letter-spacing:-0.01em;}
+
+  #app{
+    max-width:560px; margin:0 auto;
+    padding: calc(8px + env(safe-area-inset-top)) 12px calc(34px + env(safe-area-inset-bottom)) 12px;
+  }
+
+  /* ---------- top bar ---------- */
+  .topbar{
+    position:sticky; top:0; z-index:20;
+    display:flex; align-items:center; gap:8px;
+    padding:8px 2px 10px; margin:0 -2px 4px;
+    background:linear-gradient(to bottom, rgba(6,9,13,0.96) 70%, rgba(6,9,13,0));
+    backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
+  }
+  .brand{display:flex; flex-direction:column; line-height:1.1; min-width:0;}
+  .brand b{font-size:18px; letter-spacing:0.06em; color:#fff;}
+  .brand b span{color:var(--cyan);}
+  .brand small{font-size:11px; color:var(--dim); letter-spacing:0.04em;}
+  .badge-demo{
+    margin-left:6px; padding:2px 7px; border-radius:6px; font-size:11px; font-weight:800; letter-spacing:0.08em;
+    background:linear-gradient(135deg,#f59e0b,#ef4444); color:#111; box-shadow:0 0 14px rgba(245,158,11,0.55);
+    animation:pulse 1.6s ease-in-out infinite;
+  }
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.55}}
+  .conn-pill{
+    margin-left:auto; display:flex; align-items:center; gap:6px;
+    padding:5px 10px; border-radius:999px; background:#0e1823; border:1px solid var(--line);
+    font-size:12px; color:var(--mut); white-space:nowrap; max-width:58vw; overflow:hidden; text-overflow:ellipsis;
+  }
+  .dot{width:8px; height:8px; border-radius:50%; background:var(--dim); flex:0 0 auto;}
+  .dot.ok{background:var(--green); box-shadow:0 0 8px var(--green);}
+  .dot.connecting{background:var(--amber); animation:pulse 1s infinite;}
+  .dot.demo{background:var(--orange); box-shadow:0 0 8px var(--orange);}
+  #btnMenu{
+    flex:0 0 auto; width:38px; height:38px; border-radius:12px; border:1px solid var(--line);
+    background:#0e1823; font-size:18px; display:grid; place-items:center;
+  }
+  #btnMenu:active{background:#162434;}
+
+  /* ---------- cards ---------- */
+  .card{
+    background:linear-gradient(165deg, #121c28 0%, #0c141d 70%);
+    border:1px solid var(--line); border-radius:18px;
+    padding:14px 14px 14px; margin:0 0 12px;
+    box-shadow:0 10px 30px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.03);
+  }
+  .card-head{display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin-bottom:10px;}
+  .card-head h2{margin:0; font-size:13px; letter-spacing:0.12em; color:var(--mut); font-weight:700; text-transform:uppercase;}
+  .card-head .right{font-size:12px; color:var(--mut);}
+  .card-head .right b{color:var(--txt); font-family:var(--mono);}
+
+  /* ---------- banner ---------- */
+  .banner{
+    border-radius:14px; padding:10px 12px; margin:0 0 12px; font-size:13px;
+    border:1px solid #4a2d12; background:linear-gradient(135deg, rgba(251,191,36,0.14), rgba(251,146,60,0.06));
+    color:#fde68a;
+  }
+  .banner.err{border-color:#4c1d1d; background:rgba(248,113,113,0.10); color:#fecaca;}
+  .banner b{color:#fff;}
+
+  /* ---------- connect bar ---------- */
+  .btn{
+    appearance:none; border:1px solid var(--line2); background:#122031; color:var(--txt);
+    padding:10px 14px; border-radius:12px; font-size:14px; font-weight:600;
+    transition:transform .05s ease, background .15s ease, opacity .15s;
+    -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; touch-action:manipulation;
+  }
+  .btn:active{transform:scale(0.97); background:#1a2c42;}
+  .btn[disabled]{opacity:0.38;}
+  .btn.primary{background:linear-gradient(135deg,#0ea5c9,#2563eb); border-color:#2f80c9; color:#fff; box-shadow:0 6px 18px rgba(14,165,201,0.28);}
+  .btn.primary:active{background:#0b8fb0;}
+  .btn.ghost{background:transparent;}
+  .btn.danger{background:linear-gradient(135deg,#b91c1c,#dc2626); border-color:#ef4444; color:#fff;}
+  .btn.warn{border-color:#7a4a12; color:#fcd34d;}
+  .btn.small{padding:8px 10px; font-size:13px; border-radius:10px;}
+  .btn.tiny{padding:5px 9px; font-size:12px; border-radius:8px;}
+  .row{display:flex; gap:8px; flex-wrap:wrap; align-items:center;}
+  .btn-row{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+  .btn-row .wide{grid-column:1 / span 2;}
+  .btn-row-3{display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;}
+
+  /* ---------- hero ---------- */
+  .hero{padding-bottom:10px;}
+  .hero-top{display:flex; gap:12px; align-items:center;}
+  .ring-wrap{position:relative; width:132px; height:132px; flex:0 0 auto;}
+  .ring{width:132px; height:132px; display:block;}
+  .ring-bg{fill:none; stroke:#172535; stroke-width:10;}
+  .ring-fg{fill:none; stroke:url(#socGrad); stroke-width:10; stroke-linecap:round; transition:stroke-dashoffset .5s ease;}
+  .ring-text{
+    position:absolute; top:0; right:0; bottom:0; left:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center;
+  }
+  .ring-text .pct{font-family:var(--mono); font-size:28px; font-weight:800; letter-spacing:-0.02em; line-height:1;}
+  .ring-text .cap{font-size:11px; color:var(--mut); margin-top:4px; letter-spacing:0.06em;}
+  .hero-nums{flex:1 1 auto; min-width:0;}
+  .lbl{font-size:12px; color:var(--mut); letter-spacing:0.05em;}
+  .big{font-family:var(--mono); font-size:40px; font-weight:800; line-height:1.05; letter-spacing:-0.02em; color:#fff;}
+  .big .unit{font-size:17px; font-weight:600; color:var(--mut); margin-left:3px; letter-spacing:0;}
+  .mid{font-family:var(--mono); font-size:22px; font-weight:700; margin-top:2px; color:#dbe9f7;}
+  .mid .unit{font-size:14px; font-weight:600; color:var(--mut); margin-left:2px; font-family:var(--sans);}
+  .chip{display:inline-block; font-family:var(--sans); font-size:11px; font-weight:700; padding:2px 7px; border-radius:6px; vertical-align:middle; margin-left:4px; letter-spacing:0.03em;}
+  .chip.charge{background:rgba(52,211,153,0.16); color:#6ee7b7;}
+  .chip.discharge{background:rgba(167,139,250,0.16); color:#c4b5fd;}
+  .chip.idle{background:rgba(139,160,182,0.16); color:#a7b7c8;}
+  .hero-foot{display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:10px; padding-top:10px; border-top:1px dashed var(--line); font-size:12px; color:var(--mut);}
+  .hero-foot .num{color:var(--txt);}
+
+  .warnbox{display:flex; flex-direction:column; gap:6px; margin:0 0 12px;}
+  .warnline{padding:9px 12px; border-radius:12px; font-size:13px; font-weight:600;}
+  .warnline.danger{background:rgba(248,113,113,0.13); border:1px solid #5b1d1d; color:#fecaca;}
+  .warnline.warn{background:rgba(251,191,36,0.10); border:1px solid #5e4310; color:#fde68a;}
+  .warnline.info{background:rgba(96,165,250,0.10); border:1px solid #1e3a5f; color:#bfdbfe;}
+
+  /* ---------- cells ---------- */
+  .cells{display:flex; flex-direction:column; gap:8px;}
+  .cell{display:grid; grid-template-columns:52px 1fr 66px; gap:8px; align-items:center;}
+  .cell .cname{font-size:12px; color:var(--mut); font-weight:700; letter-spacing:0.04em;}
+  .cbar{height:16px; border-radius:8px; background:#0a1420; border:1px solid var(--line); overflow:hidden; position:relative;}
+  .cfill{height:100%; width:0%; border-radius:8px; background:linear-gradient(90deg,#0e7490,#22d3ee); transition:width .4s ease, background .3s;}
+  .cfill.low{background:linear-gradient(90deg,#991b1b,#ef4444);}
+  .cfill.mid{background:linear-gradient(90deg,#92400e,#f59e0b);}
+  .cfill.high{background:linear-gradient(90deg,#047857,#34d399);}
+  .cval{text-align:right; font-family:var(--mono); font-size:15px; font-weight:700;}
+  .cval small{font-size:10px; color:var(--dim); font-family:var(--sans);}
+  .cell-mark{position:absolute; top:0; bottom:0; width:2px; background:rgba(255,255,255,0.35);}
+
+  /* ---------- stats grid ---------- */
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:0 0 12px;}
+  .grid2 .card{margin:0; padding:12px 14px;}
+  .stat .val{font-family:var(--mono); font-size:26px; font-weight:800; line-height:1.2;}
+  .stat .val small{font-size:13px; color:var(--mut); font-weight:600; font-family:var(--sans);}
+  .stat .sub{font-size:11px; color:var(--dim); margin-top:2px;}
+
+  /* ---------- kv rows ---------- */
+  .kv{display:flex; justify-content:space-between; gap:12px; padding:7px 0; border-bottom:1px dashed var(--line); font-size:14px;}
+  .kv:last-child{border-bottom:none;}
+  .kv span{color:var(--mut); flex:0 0 auto;}
+  .kv b{font-family:var(--mono); font-weight:700; text-align:right; font-size:13px; word-break:keep-all;}
+  .kv b.active{color:#7dd3fc;}
+  .kv b.dimv{color:var(--dim);}
+
+  /* ---------- badges ---------- */
+  .badges{display:flex; flex-wrap:wrap; gap:6px;}
+  .bdg{
+    display:inline-flex; align-items:center; gap:5px;
+    padding:4px 9px; border-radius:999px; font-size:12px; font-weight:700;
+    border:1px solid var(--line); background:#0b1520; color:var(--dim);
+  }
+  .bdg i{width:7px; height:7px; border-radius:50%; background:#2b3f54; display:inline-block;}
+  .bdg.on{color:#e6f6ff; border-color:#1f6f8a; background:rgba(34,211,238,0.12);}
+  .bdg.on i{background:var(--cyan); box-shadow:0 0 7px var(--cyan);}
+  .bdg.on.green{border-color:#1d6f52; background:rgba(52,211,153,0.12);}
+  .bdg.on.green i{background:var(--green); box-shadow:0 0 7px var(--green);}
+  .bdg.on.amber{border-color:#7a5a12; background:rgba(251,191,36,0.12);}
+  .bdg.on.amber i{background:var(--amber); box-shadow:0 0 7px var(--amber);}
+  .bdg.on.violet{border-color:#5b3fa0; background:rgba(167,139,250,0.14);}
+  .bdg.on.violet i{background:var(--violet); box-shadow:0 0 7px var(--violet);}
+  .bdg.on.red{border-color:#7f1d1d; background:rgba(248,113,113,0.14);}
+  .bdg.on.red i{background:var(--red); box-shadow:0 0 7px var(--red);}
+  .bdg.st{font-family:var(--mono);}
+
+  /* ---------- charts ---------- */
+  .chart-lbl{font-size:12px; color:var(--mut); margin:6px 0 4px; display:flex; justify-content:space-between;}
+  .chart-lbl .num{color:var(--txt);}
+  canvas.chart{width:100%; height:120px; display:block; border-radius:10px; background:#08101a; border:1px solid var(--line);}
+
+  /* ---------- controls ---------- */
+  .switches{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:12px;}
+  .switch{
+    appearance:none; border:1px solid var(--line2); border-radius:14px; background:linear-gradient(180deg,#132131,#0b141f);
+    padding:10px 6px 9px; display:flex; flex-direction:column; align-items:center; gap:4px; min-height:86px;
+    transition:background .15s, border-color .15s, transform .05s;
+  }
+  .switch:active{transform:scale(0.97);}
+  .switch .lamp{width:34px; height:16px; border-radius:999px; background:#1a2a3c; position:relative; border:1px solid #263a50;}
+  .switch .lamp::after{content:""; position:absolute; top:1px; left:1px; width:12px; height:12px; border-radius:50%; background:#4b6076; transition:left .16s ease, background .16s;}
+  .switch.on{border-color:#1f8fa9; background:linear-gradient(180deg,#103246,#0c1c29);}
+  .switch.on .lamp{background:#0e4c5e; border-color:#1f8fa9;}
+  .switch.on .lamp::after{left:18px; background:var(--cyan); box-shadow:0 0 8px var(--cyan);}
+  .switch .nm{font-size:12px; font-weight:800; letter-spacing:0.03em; color:var(--mut);}
+  .switch.on .nm{color:#e6f6ff;}
+  .switch .stt{font-size:11px; color:var(--dim); font-family:var(--mono);}
+  .switch.on .stt{color:var(--cyan);}
+  .switch[disabled]{opacity:0.45;}
+  .switch{-webkit-user-select:none; user-select:none; -webkit-touch-callout:none; touch-action:manipulation; -webkit-tap-highlight-color:transparent; transition:transform .08s ease, box-shadow .16s ease, border-color .16s ease, background .16s ease;}
+  .switch:active:not([disabled]){transform:scale(0.94); border-color:var(--cyan); box-shadow:0 0 18px rgba(34,211,238,0.45);}
+  .switch.pulse{box-shadow:0 0 22px rgba(34,211,238,0.65)!important; border-color:var(--cyan)!important;}
+  .ihs-note{margin:-2px 0 12px; padding:8px 10px; border-radius:10px; background:rgba(15,27,43,0.75); border:1px solid var(--line); font-size:11px; color:var(--mut); line-height:1.5;}
+  .ihs-note b{color:var(--txt);}
+  .ihs-note .warn-txt{color:#fcd34d;}
+  .park.holding{transform:scale(0.95); border-color:#fb923c; box-shadow:0 0 26px rgba(251,146,60,0.45);}
+  .park.done-flash{border-color:#22c55e!important; box-shadow:0 0 32px rgba(34,197,94,0.75)!important;}
+
+  .park-row{display:flex; gap:12px; align-items:center; margin-bottom:12px;}
+  .park{
+    position:relative; overflow:hidden; flex:0 0 auto; width:104px; height:104px; border-radius:50%;
+    border:2px solid #5b2121; background:radial-gradient(circle at 35% 30%, #2a1a1a, #120c0c 70%);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px;
+    -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; touch-action:none;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .park, .park *, .park .inner span{
+    -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; pointer-events:none;
+  }
+  button.park{pointer-events:auto;}
+  .park .p{font-size:32px; font-weight:900; line-height:1; color:#fca5a5; font-family:Georgia, serif;}
+  .park .t{font-size:11px; font-weight:800; color:#fecaca; letter-spacing:0.02em;}
+  .park .s{font-size:10px; color:#9b7a7a;}
+  .park .holdfill{position:absolute; left:0; bottom:0; width:0%; height:100%; background:linear-gradient(0deg, rgba(239,68,68,0.55), rgba(251,146,60,0.35)); pointer-events:none;}
+  .park .inner{position:relative; z-index:1; display:flex; flex-direction:column; align-items:center;}
+  .park.active{border-color:#ef4444; box-shadow:0 0 22px rgba(239,68,68,0.35);}
+  .park[disabled]{opacity:0.45;}
+  .park-note{font-size:12px; color:var(--mut); line-height:1.5;}
+  .park-note b{color:#fca5a5;}
+  .cmd-row{display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;}
+  .cmd-row .btn{display:flex; flex-direction:column; gap:2px; align-items:center; padding:9px 4px; font-size:12px;}
+  .cmd-row .btn code{font-size:11px;}
+
+  /* ---------- debug ---------- */
+  details.dbg{border:1px solid var(--line); border-radius:14px; background:#0a111a; padding:0; margin:0 0 12px;}
+  details.dbg summary{
+    cursor:pointer; list-style:none; padding:12px 14px; font-size:13px; font-weight:700; color:var(--mut);
+    display:flex; align-items:center; justify-content:space-between; letter-spacing:0.05em;
+  }
+  details.dbg summary::-webkit-details-marker{display:none;}
+  details.dbg summary::after{content:"▾"; color:var(--dim); transition:transform .15s;}
+  details.dbg[open] summary::after{transform:rotate(180deg);}
+  details.dbg .dbg-body{padding:0 12px 12px;}
+  pre.logbox{
+    margin:8px 0 0; padding:10px; border-radius:10px; background:#05090e; border:1px solid var(--line);
+    font-family:var(--mono); font-size:11px; line-height:1.5; color:#9fd7ef;
+    white-space:pre-wrap; word-break:break-all; max-height:300px; overflow:auto;
+  }
+  pre.logbox .hint{color:var(--dim);}
+
+  /* ---------- footer / help ---------- */
+  details.help{border:1px solid var(--line); border-radius:14px; background:#0a111a; margin:0 0 12px;}
+  details.help summary{cursor:pointer; list-style:none; padding:12px 14px; font-size:13px; font-weight:700; color:var(--mut);}
+  details.help summary::-webkit-details-marker{display:none;}
+  details.help .help-body{padding:0 14px 14px; font-size:13px; color:var(--mut);}
+  details.help .help-body p{margin:0 0 8px;}
+  details.help .help-body b{color:var(--txt);}
+  details.help .help-body ul{margin:0 0 8px; padding-left:18px;}
+  details.help .help-body li{margin-bottom:4px;}
+
+  /* ---------- overlays ---------- */
+  .overlay{
+    position:fixed; top:0; right:0; bottom:0; left:0; z-index:60; background:rgba(3,6,10,0.78);
+    display:flex; align-items:flex-end; justify-content:center;
+    padding: env(safe-area-inset-top) 0 0 0;
+  }
+  .sheet{
+    width:100%; max-width:560px; max-height:86vh; overflow:auto;
+    background:#0f1823; border:1px solid var(--line2); border-radius:20px 20px 0 0;
+    padding:16px 16px calc(22px + env(safe-area-inset-bottom)) 16px;
+  }
+  .sheet-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;}
+  .sheet-head h3{margin:0; font-size:16px;}
+  .field{padding:12px 0; border-top:1px dashed var(--line);}
+  .field label{display:block; font-size:12px; color:var(--mut); letter-spacing:0.06em; margin-bottom:8px; font-weight:700;}
+  .field input[type=number], .field input[type=password]{
+    flex:1 1 auto; min-width:0; background:#08101a; border:1px solid var(--line2); border-radius:10px;
+    color:var(--txt); font-size:16px; padding:10px 12px; font-family:var(--mono);
+  }
+  .hint{font-size:12px; color:var(--dim); margin-top:6px; line-height:1.5;}
+
+  /* ---------- modal ---------- */
+  .modal{position:fixed; top:0; right:0; bottom:0; left:0; z-index:80; background:rgba(2,5,9,0.82); display:flex; align-items:center; justify-content:center; padding:18px;}
+  .modal-card{
+    width:100%; max-width:380px; background:#101b27; border:1px solid var(--line2); border-radius:18px; padding:18px 16px 14px;
+    box-shadow:0 30px 80px rgba(0,0,0,0.6);
+  }
+  .modal-card h3{margin:0 0 8px; font-size:17px;}
+  .modal-card p{margin:0 0 14px; font-size:14px; color:var(--mut); line-height:1.55; white-space:pre-line;}
+  .modal-actions{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+
+  /* ---------- lock screen ---------- */
+  .lock{
+    position:fixed; top:0; right:0; bottom:0; left:0; z-index:100;
+    display:flex; align-items:center; justify-content:center; padding:20px;
+    background:
+      radial-gradient(700px 400px at 50% 10%, #0e2a40 0%, rgba(14,42,64,0) 65%),
+      #050a10;
+  }
+  .lock-card{width:100%; max-width:380px; text-align:center;}
+  .lock-logo{font-size:26px; font-weight:900; letter-spacing:0.12em; margin-bottom:4px;}
+  .lock-logo span{color:var(--cyan);}
+  .lock-sub{font-size:12px; color:var(--dim); letter-spacing:0.1em; margin-bottom:22px;}
+  .lock-card h2{font-size:20px; margin:0 0 6px;}
+  .lock-card p{margin:0 0 14px; font-size:13px; color:var(--mut);}
+  .lock-card form{display:flex; flex-direction:column; gap:10px;}
+  .lock-card input{
+    width:100%; text-align:center; font-size:24px; letter-spacing:0.35em; padding:14px 10px;
+    background:#08101a; border:1px solid var(--line2); border-radius:14px; color:#fff; font-family:var(--mono);
+  }
+  .lock-card input:focus{outline:none; border-color:var(--cyan); box-shadow:0 0 0 3px rgba(34,211,238,0.18);}
+  .lock-err{min-height:18px; font-size:13px; color:var(--red);}
+  .lock-links{display:flex; flex-direction:column; gap:6px; margin-top:14px;}
+  .linkbtn{background:none; border:none; color:var(--mut); font-size:12px; text-decoration:underline; text-underline-offset:3px; padding:6px;}
+  .lock-foot{margin-top:18px; font-size:11px; color:var(--dim); line-height:1.6;}
+
+  /* ---------- toast ---------- */
+  #toast{
+    position:fixed; left:50%; bottom:calc(22px + env(safe-area-inset-bottom)); transform:translate(-50%, 20px);
+    background:#132232; border:1px solid var(--line2); color:#e6f6ff; padding:10px 14px; border-radius:12px;
+    font-size:13px; max-width:88vw; text-align:center; opacity:0; pointer-events:none; transition:opacity .2s, transform .2s;
+    z-index:120; box-shadow:0 12px 30px rgba(0,0,0,0.5);
+  }
+  #toast.show{opacity:1; transform:translate(-50%, 0);}
+
+  @media (min-width:430px){
+    .big{font-size:46px;}
+    .ring-wrap, .ring{width:146px; height:146px;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ 잠금 화면 (첫 실행 1회 설정 / 다시 잠금 시 잠금 해제) ============ -->
+<div id="lock" class="lock" hidden>
+  <div class="lock-card">
+    <div class="lock-logo">YAHAD<span>BMS</span></div>
+    <div class="lock-sub">WEB BLE MONITOR</div>
+    <h2 id="lockTitle">잠금 암호 입력</h2>
+    <p id="lockDesc"></p>
+    <form id="lockForm" autocomplete="off">
+      <input id="lockInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="12" placeholder="••••" aria-label="암호">
+      <div id="lockErr" class="lock-err" role="alert"></div>
+      <button id="lockSubmit" class="btn primary wide" type="submit" style="width:100%">잠금 해제</button>
+    </form>
+    <div class="lock-links">
+      <button id="lockSkip" type="button" class="linkbtn" hidden>암호 없이 바로 시작하기 (나중에 설정)</button>
+      <button id="lockReset" type="button" class="linkbtn" hidden>암호가 기억나지 않아요 — 저장된 암호 지우기</button>
+      <button id="lockCancel" type="button" class="linkbtn" hidden>닫기</button>
+    </div>
+    <div class="lock-foot">
+      입력한 암호는 이 브라우저(localStorage)에만 저장되며 어디로도 전송되지 않습니다.<br>
+      BLE 통신 자체에는 암호가 쓰이지 않습니다 (APK도 로컬 잠금만 함).
+    </div>
+  </div>
+</div>
+
+<!-- ============ 앱 본체 ============ -->
+<div id="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <b>YAHAD<span>BMS</span> <span id="demoBadge" class="badge-demo" hidden>DEMO</span></b>
+      <small>WEB BLE MONITOR · UI V1.7 PROTOCOL</small>
+    </div>
+    <div class="conn-pill"><span id="connDot" class="dot"></span><span id="connText">연결 안 됨</span></div>
+    <button id="btnMenu" type="button" aria-label="설정">⚙</button>
+  </header>
+
+  <div id="btBanner" class="banner err" hidden></div>
+
+  <!-- 연결 -->
+  <section class="card">
+    <div class="card-head"><h2>연결</h2><span class="right num" id="devName">—</span></div>
+    <div class="btn-row">
+      <button id="btnConnect" class="btn primary" type="button">YB 기기 찾기</button>
+      <button id="btnConnectAll" class="btn" type="button">모든 BLE 기기</button>
+      <button id="btnDisconnect" class="btn ghost wide" type="button" hidden>연결 해제</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button id="btnDemo" class="btn small" type="button">데모 모드 켜기</button>
+      <span class="hint" style="margin:0">실제 배터리 없이 화면·그래프·제어를 확인 (가상 데이터)</span>
+    </div>
+    <div class="hint" id="connHint">기기명이 <code>YB</code>로 시작하는 기기를 찾습니다. 이름이 바뀐 경우 “모든 BLE 기기”를 쓰세요.</div>
+  </section>
+
+  <!-- 경고 배너 -->
+  <div id="warnBox" class="warnbox" hidden></div>
+
+  <!-- 히어로 -->
+  <section class="card hero">
+    <div class="hero-top">
+      <div class="ring-wrap">
+        <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+          <defs>
+            <linearGradient id="socGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#22d3ee"/>
+              <stop offset="100%" stop-color="#34d399"/>
+            </linearGradient>
+          </defs>
+          <circle class="ring-bg" cx="60" cy="60" r="52"></circle>
+          <circle class="ring-fg" id="socArc" cx="60" cy="60" r="52" transform="rotate(-90 60 60)" stroke-dasharray="326.73" stroke-dashoffset="326.73"></circle>
+        </svg>
+        <div class="ring-text">
+          <div class="pct" id="socNum">--%</div>
+          <div class="cap">용량 SOC</div>
+        </div>
+      </div>
+      <div class="hero-nums">
+        <div class="lbl">총전압 (셀 합)</div>
+        <div class="big"><span id="vTotal">--.--</span><span class="unit">V</span></div>
+        <div class="mid"><span id="aTotal">--.-</span><span class="unit">A</span><span id="aDir" class="chip idle">대기</span></div>
+        <div class="lbl" style="margin-top:4px">전력 <span class="num" id="powerVal" style="color:#dbe9f7">—</span></div>
+      </div>
+    </div>
+    <div class="hero-foot">
+      <span>업데이트 <span class="num" id="lastUpdate">—</span></span>
+      <span>·</span>
+      <span>편차 <span class="num" id="vDeltaFoot">—</span></span>
+      <span>·</span>
+      <span>수신 <span class="num" id="rxCount">0</span></span>
+    </div>
+  </section>
+
+  <!-- 셀 -->
+  <section class="card">
+    <div class="card-head"><h2>셀 밸런스</h2><span class="right" id="cellDelta">편차 — mV</span></div>
+    <div id="cells" class="cells"></div>
+    <div class="hint" id="cellNote">최소/최대 셀과 편차(Δ, Volt_max−Volt_min)는 APK 공식 그대로입니다.</div>
+  </section>
+
+  <!-- 온도 -->
+  <div class="grid2">
+    <div class="card stat">
+      <div class="lbl">BMS 온도</div>
+      <div class="val" id="tBms">--</div>
+      <div class="sub" id="tBmsSub">nTemp · 65℃↑ 주의</div>
+    </div>
+    <div class="card stat">
+      <div class="lbl">배터리 온도</div>
+      <div class="val" id="tBat">--</div>
+      <div class="sub" id="tBatSub">nTemp2 · 70℃↑ 주의</div>
+    </div>
+  </div>
+
+  <!-- 상태 배지 -->
+  <section class="card">
+    <div class="card-head"><h2>상태</h2><span class="right" id="stInfo">ST —</span></div>
+    <div id="badges" class="badges"></div>
+  </section>
+
+  <!-- 예상 시간 / 누적 -->
+  <section class="card">
+    <div class="card-head"><h2>예상 시간 · 누적</h2><span class="right" id="timeNote">—</span></div>
+    <div class="kv"><span>충전완료 예상</span><b id="tCharge" class="dimv">—</b></div>
+    <div class="kv"><span>사용가능 예상</span><b id="tUse" class="dimv">—</b></div>
+    <div class="kv"><span>누적 Wh / Ah</span><b id="whah">—</b></div>
+    <div class="kv"><span>최저방전전압 설정</span><b id="stVolt">—</b></div>
+    <div class="kv"><span>피크방전전류</span><b id="pkAmp">—</b></div>
+    <div class="kv"><span>펌웨어</span><b id="fwVer">—</b></div>
+    <div class="kv"><span>배터리 용량</span><b id="capInfo">—</b></div>
+  </section>
+
+  <!-- 그래프 -->
+  <section class="card">
+    <div class="card-head"><h2>추이</h2><span class="right">최근 <b id="chartN">0</b>개</span></div>
+    <div class="chart-lbl"><span>전압 (V)</span><span class="num" id="chVLast">—</span></div>
+    <canvas id="chV" class="chart" height="120"></canvas>
+    <div class="chart-lbl"><span>전류 (A) <span class="dim">＋ 충전 / − 방전</span></span><span class="num" id="chALast">—</span></div>
+    <canvas id="chA" class="chart" height="120"></canvas>
+  </section>
+
+  <!-- 제어 -->
+  <section class="card">
+    <div class="card-head"><h2>제어</h2><span class="right" id="ctrlHint">연결 후 사용 가능</span></div>
+    <div class="switches">
+      <button class="switch" id="swWake" type="button" disabled>
+        <span class="lamp"></span><span class="nm">WAKE_UP</span><span class="stt" id="swWakeSt">OFF</span>
+      </button>
+      <button class="switch" id="swAuto" type="button" disabled>
+        <span class="lamp"></span><span class="nm">IHS-AUTO</span><span class="stt" id="swAutoSt">OFF</span>
+      </button>
+      <button class="switch" id="swManual" type="button" disabled>
+        <span class="lamp"></span><span class="nm">IHS-MANUAL</span><span class="stt" id="swManualSt">OFF</span>
+      </button>
+    </div>
+    <div class="ihs-note">
+      <b>IHS-AUTO</b>: 시동 시 5℃까지 히팅<br>
+      <b>IHS-MANUAL</b>: 시동 무관 ON 시 5℃까지 히팅 <span class="warn-txt">(주차 중 배터리 소모 주의)</span>
+    </div>
+    <div class="park-row">
+      <button class="park" id="btnPark" type="button" disabled>
+        <span class="holdfill" id="parkFill"></span>
+        <span class="inner"><span class="p">P</span><span class="t">장기주차</span><span class="s" id="parkSub">누르고 5초</span></span>
+      </button>
+      <div class="park-note">
+        <b>Long Term Parking</b><br>누르고 5초 유지 → <code>#pk</code><br>
+        <span id="parkHint">연결 후 사용 가능</span>
+      </div>
+    </div>
+    <div class="cmd-row">
+      <button class="btn small" id="btnCl" type="button" disabled>누적 초기화<code>#cl</code></button>
+      <button class="btn small warn" id="btnRs" type="button" disabled>리셋<code>#Rs</code></button>
+      <button class="btn small warn" id="btnEx" type="button" disabled>Ex 종료<code>#Ex</code></button>
+    </div>
+    <div class="hint">스위치는 현재 상태의 반대로 전송합니다(예: WAKE_UP ON → <code>#w0</code>). APK butt()/butt_h() 로직과 동일.</div>
+  </section>
+
+  <!-- 원시 패킷 로그 -->
+  <details class="dbg" id="dbgDetails">
+    <summary>원시 패킷 로그 (RX / TX · 최근 30줄)</summary>
+    <div class="dbg-body">
+      <div class="row">
+        <button id="btnCopyLog" class="btn small" type="button">로그 복사</button>
+        <button id="btnClearLog" class="btn small ghost" type="button">지우기</button>
+        <span class="hint" style="margin:0">실차에서 값이 이상하면 이 로그를 복사해 보내주세요.</span>
+      </div>
+      <pre id="logBox" class="logbox"><span class="hint">아직 수신한 패킷이 없습니다.</span></pre>
+    </div>
+  </details>
+
+  <!-- 도움말 -->
+  <details class="help">
+    <summary>사용법 · Bluefy 안내 · APK에서 확인한 프로토콜</summary>
+    <div class="help-body">
+      <p><b>아이폰에서 쓰기</b> — 기본 Safari는 Web Bluetooth를 지원하지 않습니다. App Store의 <b>Bluefy – Web BLE Browser</b>에서 이 페이지를 <b>https 주소</b>로 여세요(Bluefy는 보안 연결(https)에서만 Bluetooth를 허용하며, 로컬 파일(file://)이나 IP:포트 주소로는 Bluetooth가 동작하지 않습니다 → GitHub Pages·Cloudflare Pages 같은 무료 https 호스팅에 이 파일 하나를 올려 두면 됩니다). PC/Mac은 Chrome·Edge에서(https 또는 localhost) 동작합니다.</p>
+      <ul>
+        <li><b>연결</b>: Bluetooth 켜기 → “YB 기기 찾기” → 목록에서 <code>YB…</code> 선택 → 자동으로 알림 구독.</li>
+        <li>기기명이 <code>YB</code>로 시작하지 않으면 “모든 BLE 기기”로 찾으세요.</li>
+        <li><b>데모 모드</b>: 배터리 없이 가상 패킷으로 전체 화면을 확인합니다(주황색 DEMO 표시).</li>
+        <li><b>디버그</b>: 맨 아래 “원시 패킷 로그”를 펼쳐 [로그 복사] → 복사된 내용을 보내주시면 패킷을 맞춰드립니다.</li>
+      </ul>
+      <p><b>저장에 관하여</b> — 잠금 암호(해시)·용량 설정은 이 브라우저의 localStorage에만 있습니다. iOS가 Bluefy의 저장소를 오래 방치된 뒤 비울 수 있으며, 그때는 첫 실행 화면이 다시 나옵니다(암호는 다시 입력). 잠금은 편의 기능이며, 통신 데이터는 어디로도 전송되지 않습니다.</p>
+      <p><b>APK(야하드 BMS v1.7, yahad.bms.car)에서 확인한 것</b></p>
+      <ul>
+        <li>GATT: Service <code>fff0</code> · Notify(RX) <code>fff1</code> · Write(TX) <code>fff2</code></li>
+        <li>명령: <code>#w1/#w0</code> Wake-Up, <code>#s1/#s0</code> IHS-AUTO, <code>#m1/#m0</code> IHS-MANUAL, <code>#pk</code> 장기주차(5초 길게), <code>#cl</code> 누적 초기화(2초 길게), <code>#Rs</code> 리셋(1초), <code>#Ex</code> Ex(1초). 모두 <code>\r</code>로 끝나는 ASCII.</li>
+        <li>수신 패킷: <code>$M</code> + 55자 + <code>\r</code> (총 58자). 0.01V 단위 셀 전압 4개, 온도 2개(부호문자+2자리), 플래그, 전류(0.1A), 펌웨어, 최저방전전압, 누적 Ah/Wh, 피크방전전류(0.1A), 주차모드.</li>
+        <li>암호: APK는 <b>BLE MAC 주소에서 계산한 4자리</b>를 기기 연결 직후 로컬에서만 비교합니다(전송 없음). 한 번 맞히면 <code>list.txt</code>에 그 MAC을 저장해 다음부터 생략. 이 웹앱은 MAC을 알 수 없으므로, 처음 한 번 입력한 암호를 이 브라우저에만 저장하는 방식입니다.</li>
+        <li>용량(Ah): APK는 기기명 3~5번째 글자(예: <code>YB100…</code> → 100Ah)를 읽어 Wh = Ah × 12.8 로 계산합니다. 이름에서 못 읽으면 설정에서 직접 넣으세요.</li>
+      </ul>
+    </div>
+  </details>
+
+  <div class="hint" style="text-align:center; padding:4px 0 0">외부 리소스 없이 한 파일로 동작 · 데이터는 이 브라우저 밖으로 나가지 않습니다.</div>
+</div>
+
+<!-- ============ 설정 시트 ============ -->
+<div id="menu" class="overlay" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="설정">
+    <div class="sheet-head"><h3>설정</h3><button id="menuClose" class="btn tiny" type="button">닫기</button></div>
+
+    <div class="field">
+      <label>배터리 용량 (Ah)</label>
+      <div class="row">
+        <input id="capInput" type="number" inputmode="numeric" min="1" max="999" placeholder="예: 120">
+        <button id="btnCapSave" class="btn small" type="button">저장</button>
+        <button id="btnCapAuto" class="btn small ghost" type="button">자동(기기명)</button>
+      </div>
+      <div class="hint">비우고 “자동”을 누르면 기기명의 3~5번째 숫자를 사용합니다. SOC·예상 시간은 Wh = Ah × 12.8 기준(APK 공식).</div>
+    </div>
+
+    <div class="field">
+      <label>터치 피드백 (효과음 / 안드로이드 진동)</label>
+      <div class="row">
+        <button id="btnSfxToggle" class="btn small" type="button">효과음 ON</button>
+      </div>
+      <div class="hint">iOS 웹 브라우저는 진동 API를 지원하지 않아 짧은 클릭음과 화면 반짝임으로 대신 알려 드립니다. 안드로이드는 진동도 함께 울립니다.</div>
+    </div>
+
+    <div class="field">
+      <label>잠금 (이 브라우저에만 저장)</label>
+      <div class="row">
+        <button id="btnLockNow" class="btn small" type="button">지금 잠그기</button>
+        <button id="btnChangePw" class="btn small" type="button">암호 변경</button>
+        <button id="btnRmPw" class="btn small warn" type="button">암호 삭제</button>
+      </div>
+      <div class="hint">잠금은 이 페이지를 여는 사람에게만 보이는 편의 기능입니다. 저장된 암호는 해시로만 보관하며 외부로 보내지 않습니다.</div>
+    </div>
+
+    <div class="field">
+      <label>기기 / 프로토콜</label>
+      <div class="hint">
+        Service <code>0000fff0-…</code> · Notify <code>0000fff1-…</code> · Write <code>0000fff2-…</code><br>
+        수신 <code>$M</code>…<code>\r</code> · 송신 <code>#w1 #w0 #s1 #s0 #m1 #m0 #pk #cl #Rs #Ex</code> + <code>\r</code>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 인라인 확인 모달 (confirm() 대체) ============ -->
+<div id="modal" class="modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <h3 id="modalTitle">확인</h3>
+    <p id="modalBody"></p>
+    <div class="modal-actions">
+      <button id="modalCancel" class="btn" type="button">취소</button>
+      <button id="modalOk" class="btn danger" type="button">확인</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* =====================================================================
+     1) CORE — APK(yahad.bms.car, classes.dex) 바이트코드에서 검증한 프로토콜 로직
+        (DOM과 무관한 순수 함수 → 테스트 가능)
+     ===================================================================== */
+  var SERVICE_UUID     = '0000fff0-0000-1000-8000-00805f9b34fb';
+  var CHAR_NOTIFY_UUID = '0000fff1-0000-1000-8000-00805f9b34fb'; // fff1 : 기기 → 앱 (notify)
+  var CHAR_WRITE_UUID  = '0000fff2-0000-1000-8000-00805f9b34fb'; // fff2 : 앱 → 기기 (write)
+  var CMD = {
+    wakeOn: '#w1\r', wakeOff: '#w0\r',
+    autoOn: '#s1\r', autoOff: '#s0\r',
+    manOn: '#m1\r',  manOff: '#m0\r',
+    parking: '#pk\r', clear: '#cl\r', reset: '#Rs\r', exit: '#Ex\r'
+  };
+
+  function digitAt(s, i) { return s.charCodeAt(i) - 48; }
+  function pad2d(n) {
+    var neg = n < 0; var s = String(Math.abs(Math.trunc(n)));
+    if (s.length < 2) s = '0' + s;
+    return (neg ? '-' : '') + s;
+  }
+  function padN(n, w) {
+    n = Math.trunc(n);
+    var neg = n < 0; var s = String(Math.abs(n));
+    while (s.length < w) s = '0' + s;
+    return (neg ? '-' : '') + s;
+  }
+
+  var Core = {};
+
+  /* APK draw() 2a0e..315c 파싱 규칙 그대로
+     - messageReceived != "" && length >= 56 && 마지막 글자 == '\r' && 0..1 == "$M"
+     - sBuff = str_CNT(msg, 2, 57)  → msg.substring(2,57), 55자
+     - 인덱스 표는 아래 주석 참고                                                  */
+  Core.parsePacket = function (msg) {
+    if (typeof msg !== 'string') return null;
+    if (msg.length < 56) return null;                       // 2a22 length < 56 → skip
+    if (msg.charCodeAt(msg.length - 1) !== 13) return null; // 2a40 charAt(len-1) == '\r'
+    if (msg.length <= 7) return null;                       // str_CMP: length <= 7 → false
+    if (msg.charAt(0) !== '$' || msg.charAt(1) !== 'M') return null; // str_CMP("$M", msg, 0, 2)
+    if (msg.length < 57) return null;                       // substring(2,57) 안전성
+    var s = msg.substring(2, 57);                           // str_CNT(msg, 2, 57)
+    if (s.length < 55) return null;
+
+    function d2(i) { return digitAt(s, i) * 10 + digitAt(s, i + 1); }
+    function d3(i) { return digitAt(s, i) * 100 + digitAt(s, i + 1) * 10 + digitAt(s, i + 2); }
+    function dn(i, n) { var v = 0; for (var k = 0; k < n; k++) v = v * 10 + digitAt(s, i + k); return v; }
+
+    var p = { sBuff: s };
+
+    /* 0..11 : 셀 1~4 (3자리씩, 0.01V)  — draw() 2ad4..2c04 */
+    p.ss = [d3(0), d3(3), d3(6), d3(9)];
+    p.nVolt = p.ss[0] + p.ss[1] + p.ss[2] + p.ss[3];        // draw() 0d8c..0daa
+
+    /* 12..14 : nTemp(BMS), 15..17 : nTemp2(배터리)
+       부호 글자 '0' = 양수(뒤 2자리), 그 밖('-') = 음수  — draw() 2c24..2d2c */
+    p.nTemp  = (s.charAt(12) === '0' || s.charAt(12) === '+') ? d2(13) : -d2(13);
+    p.nTemp2 = (s.charAt(15) === '0' || s.charAt(15) === '+') ? d2(16) : -d2(16);
+
+    /* 18..22 : 플래그 (각 1글자, '0'/'1') — draw() 2d30..2d9a */
+    p.nPB = digitAt(s, 18);
+    p.nAB = digitAt(s, 19);
+    p.nHT = digitAt(s, 20);
+    p.nST = digitAt(s, 21);
+    p.nIHS = digitAt(s, 22);
+
+    /* 23 : 전류 부호('-'), 24..27 : 4자리 (0.1A) — draw() 2d9e..2e2a */
+    p.nAmp = dn(24, 4);
+    if (s.charAt(23) === '-') p.nAmp = -p.nAmp;
+
+    /* 28 : nWAKE_UP, 29 : nIHS_MANUAL — draw() 2e6c..2e98 */
+    p.nWAKE_UP = digitAt(s, 28);
+    p.nIHS_MANUAL = digitAt(s, 29);
+
+    /* 30 : 펌웨어 글자. d>4 이면 nFW = d-4, 아니면 0 — draw() 2e9c..2ece */
+    var fwD = digitAt(s, 30);
+    p.nFW = fwD > 4 ? fwD - 4 : 0;
+
+    /* 31 : 사용 안 함 */
+    /* 32..35 : nST_Volt (4자리, 0.01V) — draw() 2ed4..2f3c */
+    p.nST_Volt = dn(32, 4);
+
+    /* 36 : 부호('-'), 37..41 : nAH_old (5자리, 0.01Ah) — draw() 2f40..2fe6 */
+    p.nAH_old = dn(37, 5);
+    if (s.charAt(36) === '-') p.nAH_old = -p.nAH_old;
+
+    /* 42 : 부호('-'), 43..48 : nWH_old (6자리, 0.01Wh) — draw() 2fea..30ac */
+    p.nWH_old = dn(43, 6);
+    if (s.charAt(42) === '-') p.nWH_old = -p.nWH_old;
+
+    /* 49..53 : nAH_max (5자리, 0.1A) = 피크방전전류 — draw() 30b0..313c */
+    p.nAH_max = dn(49, 5);
+
+    /* 54 : nPARKING_MODE — draw() 3140..3154 */
+    p.nPARKING_MODE = digitAt(s, 54);
+
+    p.V = p.nVolt / 100.0;   // V
+    p.A = p.nAmp / 10.0;     // A (+충전 / −방전)
+    p.W = p.V * p.A;         // W
+    return p;
+  };
+
+  /* 데모/테스트용 패킷 생성기: Core.buildPacket({...}) → "$M…\r" (58자) */
+  Core.buildPacket = function (o) {
+    var s = '';
+    s += padN(o.cells[0], 3) + padN(o.cells[1], 3) + padN(o.cells[2], 3) + padN(o.cells[3], 3); // 0..11
+    s += (o.bmsT < 0 ? '-' : '0') + padN(Math.abs(o.bmsT), 2);   // 12..14
+    s += (o.batT < 0 ? '-' : '0') + padN(Math.abs(o.batT), 2);   // 15..17
+    s += String(o.pb) + String(o.ab) + String(o.ht) + String(o.st) + String(o.ihs); // 18..22
+    s += (o.amp10 < 0 ? '-' : '+') + padN(Math.abs(o.amp10), 4); // 23..27
+    s += String(o.wake) + String(o.manual);                      // 28..29
+    s += String(o.fwDigit);                                      // 30
+    s += '0';                                                    // 31 (예약)
+    s += padN(o.stVolt100, 4);                                   // 32..35
+    s += (o.ahOld100 < 0 ? '-' : '0') + padN(Math.abs(o.ahOld100), 5); // 36..41
+    s += (o.whOld100 < 0 ? '-' : '0') + padN(Math.abs(o.whOld100), 6); // 42..48
+    s += padN(o.ahMax10, 5);                                     // 49..53
+    s += String(o.parking);                                      // 54
+    return '$M' + s + '\r';
+  };
+
+  /* 청크(알림) 이어붙이기 → '\r'로 끝나는 라인 분리 (BLE UART 분할 대응) */
+  Core.feedRx = function (buf, chunk) {
+    var lines = [];
+    var s = (buf || '') + (chunk || '');
+    for (;;) {
+      while (s.length && (s.charAt(0) === '\n' || s.charAt(0) === '\r')) s = s.substring(1);
+      var idx = s.indexOf('\r');
+      if (idx < 0) break;
+      lines.push(s.substring(0, idx + 1));
+      s = s.substring(idx + 1);
+    }
+    if (s.length > 4096) s = s.substring(s.length - 512);
+    return { lines: lines, rest: s };
+  };
+
+  function timeParts(hours, centi) {
+    var days = Math.trunc(hours / 24.0);
+    var hh = Math.trunc(hours) - days * 24;
+    var mm = Math.trunc((centi % 100) * 0.6);
+    return pad2d(days) + '일 ' + pad2d(hh) + '시 ' + pad2d(mm) + '분';
+  }
+
+  /* APK draw() 1164..1448 의 SOC · 예상시간 계산 그대로
+     cap = Ah × 12.8 (Wh), wh = nWH_old/100, deficit = max(-wh,0),
+     사용가능(방전) h = (cap − deficit)/(V·|I|)   →  사용가능시간
+     충전완료 h      = deficit/(V·|I|)          →  충전완료시간
+     SOC = (cap − deficit) × 100 / cap   (nWH_old == 0 이면 100)
+     시간은 (int)h > 2399 이면 2399 로 자르고, 분 = (int)((centi % 100) × 0.6)  */
+  Core.derive = function (p, capacityAh) {
+    var d = { fet: null, warns: [], soc: null, timeKind: 'none', timeText: '', capWh: 0, hasCap: false };
+    var i, vmin = 65535, vmax = 0;
+    for (i = 0; i < 4; i++) {
+      if (p.ss[i] < vmin) vmin = p.ss[i];
+      if (p.ss[i] > vmax) vmax = p.ss[i];
+    }
+    d.vMin = vmin; d.vMax = vmax; d.vDelta = vmax - vmin;        // 0.01V 단위
+    d.vMinCell = p.ss.indexOf(vmin) + 1;
+    d.vMaxCell = p.ss.indexOf(vmax) + 1;
+
+    /* FET 표시 (nST) — draw() 1508..165e */
+    var st = p.nST;
+    var bit4 = (st & 4) !== 0;   // APK 변수 exFET
+    d.fet = { bit4: bit4, charge: false, discharge: false };
+    if (bit4) {
+      var m = st & 0xF3;
+      if (m === 1) d.fet.discharge = true;
+      else if (m === 2) d.fet.charge = true;
+      else if (m === 3) { d.fet.charge = true; d.fet.discharge = true; }
+    } else {
+      if (st === 1) d.fet.discharge = true;
+      else if (st === 2) d.fet.charge = true;
+      else if (st === 3) { d.fet.charge = true; d.fet.discharge = true; }
+    }
+
+    /* 경고 — draw() 10e6..1164 */
+    if (p.nTemp2 >= 70) d.warns.push({ level: 'danger', text: '배터리 온도 주의 (' + p.nTemp2 + '℃)' });
+    else if (p.nTemp2 >= 65) d.warns.push({ level: 'danger', text: 'BMS 온도 주의 (' + p.nTemp2 + '℃)' });
+    else if (p.nVolt < 1240) d.warns.push({ level: 'warn', text: '배터리 충전 요망 (' + (p.nVolt / 100).toFixed(2) + 'V < 12.40V)' });
+    if (p.nTemp2 <= 5) d.warns.push({ level: 'info', text: '저온 (5℃ 이하) — IHS 히터 동작 조건' });
+
+    /* SOC · 예상 시간 — draw() 1164..13ec */
+    var cap = (capacityAh && capacityAh > 0) ? capacityAh * 12.8 : 0;
+    d.capWh = cap;
+    d.hasCap = cap > 0;
+    if (!d.hasCap) { d.timeKind = 'none'; d.timeText = '용량 미설정'; return d; }
+
+    var wh = p.nWH_old / 100.0;
+    var deficit = wh < 0 ? -wh : 0;            // v23
+    var absA = Math.abs(p.nAmp) / 10.0;        // v25
+    var v = p.nVolt / 100.0;
+    var tUseH = (cap - deficit) / (v * absA);  // v2 : 사용가능 시간(h)
+    var tChgH = deficit / (v * absA);          // v3 : 충전완료 시간(h)
+    var cUse = Math.trunc(tUseH * 100);        // v5
+    var cChg = Math.trunc(tChgH * 100);        // v4
+
+    if (p.nWH_old === 0) {
+      d.soc = 100; d.timeKind = 'none'; d.timeText = '충방전 없음: 00일 00시 00분';
+      return d;
+    }
+    d.soc = Math.trunc((cap - deficit) * (100.0 / cap));
+    if (p.nAmp === 0) {
+      d.timeKind = 'none'; d.timeText = '충방전 없음: 00일 00시 00분';
+    } else if (p.nAmp > 0) {
+      var ts = tChgH;
+      if (Math.trunc(ts) > 2399) ts = 2399.0;
+      d.timeKind = 'charge';
+      d.timeText = timeParts(ts, cChg);
+    } else {
+      var tu = tUseH;
+      if (Math.trunc(tu) > 2399) tu = 2399.0;
+      d.timeKind = 'use';
+      d.timeText = timeParts(tu, cUse);
+    }
+    return d;
+  };
+
+  /* 기기명 3~5번째 글자 → 용량(Ah)  (APK draw() 023a..0274) */
+  Core.capacityFromName = function (name) {
+    if (!name || name.length < 5) return null;
+    var t = name.substring(2, 5);
+    if (!/^[0-9]{3}$/.test(t)) return null;
+    var v = parseInt(t, 10);
+    return v > 0 ? v : null;
+  };
+
+  /* APK draw() 028a..044e: BLE MAC → 4자리 암호(로컬 전용, 참고용) */
+  Core.apkPasswordFromMac = function (mac) {
+    if (!mac) return null;
+    var m = String(mac).toUpperCase().replace(/:/g, '');
+    if (!/^[0-9A-F]{12}$/.test(m)) return null;
+    var a = parseInt(m.substring(0, 4), 16);
+    var b = parseInt(m.substring(4, 8), 16);
+    var c = parseInt(m.substring(8, 12), 16);
+    return ((a ^ b ^ c) % 10000);
+  };
+
+  if (typeof window !== 'undefined') window.YahadCore = Core;
+
+  /* =====================================================================
+     2) DOM 앱 (브라우저에서만 초기화)
+     ===================================================================== */
+  if (typeof window !== 'undefined' && window.__YAHAD_NO_INIT__) return;
+
+  function $(id) { return document.getElementById(id); }
+
+  var LS_LOCK  = 'yahad.webble.lock.v1';    // {v:1, salt, hash} | {v:1, none:true}
+  var LS_CAP   = 'yahad.webble.capacity.v1'; // 수동 용량(Ah)
+  var LS_LOCKED = 'yahad.webble.locked.v1';  // '1' 이면 다음에 열 때 잠금 화면
+
+  var state = {
+    mode: 'idle',            // idle | ble | demo
+    connecting: false,
+    connected: false,
+    deviceName: '',
+    autoCapAh: null,
+    manualCapAh: null,
+    p: null,
+    d: null,
+    samplesV: [],
+    samplesA: [],
+    log: [],
+    lastAt: 0,
+    parkingBlockUntil: 0,
+    rxCount: 0
+  };
+
+  var ble = { device: null, server: null, writeChar: null, notifyChar: null, rxBuf: '' };
+  var MAX_SAMPLES = 120;
+  var MAX_LOG = 30;
+
+  /* ---------- 작은 유틸 ---------- */
+  function lsGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { window.localStorage.setItem(k, v); } catch (e) {} }
+  function lsDel(k) { try { window.localStorage.removeItem(k); } catch (e) {} }
+
+  function hashPw(pw, salt) {
+    var h1 = 0x811c9dc5 >>> 0, h2 = 0x9747b28c >>> 0;
+    var s = String(salt) + '|' + String(pw) + '|yahad';
+    for (var i = 0; i < s.length; i++) {
+      var c = s.charCodeAt(i);
+      h1 = (h1 ^ c) >>> 0;
+      h1 = (h1 + ((h1 << 1) + (h1 << 4) + (h1 << 7) + (h1 << 8) + (h1 << 24))) >>> 0;
+      h2 = (Math.imul(h2 ^ c, 0x5bd1e995) + 0x9e3779b9) >>> 0;
+    }
+    return ('00000000' + h1.toString(16)).slice(-8) + ('00000000' + h2.toString(16)).slice(-8);
+  }
+  function randSalt() {
+    var s = '';
+    if (window.crypto && window.crypto.getRandomValues) {
+      var a = new Uint8Array(8); window.crypto.getRandomValues(a);
+      for (var i = 0; i < a.length; i++) s += ('0' + a[i].toString(16)).slice(-2);
+    } else {
+      s = String(Date.now()) + Math.random().toString(16).slice(2);
+    }
+    return s;
+  }
+  function readLockRec() {
+    var raw = lsGet(LS_LOCK); if (!raw) return null;
+    try { var o = JSON.parse(raw); return (o && o.v === 1) ? o : null; } catch (e) { return null; }
+  }
+
+  var toastTimer = null;
+  function toast(msg) {
+    var el = $('toast'); if (!el) return;
+    el.textContent = msg; el.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2600);
+  }
+
+  function nowHHMMSS() {
+    var d = new Date();
+    function z(n) { return (n < 10 ? '0' : '') + n; }
+    return z(d.getHours()) + ':' + z(d.getMinutes()) + ':' + z(d.getSeconds());
+  }
+
+  function logLine(tag, text) {
+    state.log.push('[' + nowHHMMSS() + '] ' + tag + ' ' + text);
+    while (state.log.length > MAX_LOG) state.log.shift();
+    renderLog();
+  }
+  function renderLog() {
+    var box = $('logBox'); if (!box) return;
+    if (!state.log.length) { box.textContent = '아직 수신한 패킷이 없습니다.'; return; }
+    box.textContent = state.log.join('\n');
+    box.scrollTop = box.scrollHeight;
+  }
+
+  /* ---------- 인라인 모달 (confirm/alert 대체) ---------- */
+  var modalResolve = null;
+  function confirmModal(opts) {
+    return new Promise(function (resolve) {
+      modalResolve = resolve;
+      $('modalTitle').textContent = opts.title || '확인';
+      $('modalBody').textContent = opts.body || '';
+      $('modalOk').textContent = opts.okText || '확인';
+      $('modalOk').className = 'btn ' + (opts.danger === false ? 'primary' : 'danger');
+      $('modal').hidden = false;
+      document.body.classList.add('modal-open');
+    });
+  }
+  function closeModal(ok) {
+    $('modal').hidden = true;
+    document.body.classList.remove('modal-open');
+    var r = modalResolve; modalResolve = null;
+    if (r) r(!!ok);
+  }
+
+  /* ---------- 잠금 화면 ---------- */
+  var lockMode = null; // setup | unlock | change1 | change2
+  var lockPendingNew = null;
+
+  function openLock(mode) {
+    lockMode = mode;
+    $('lock').hidden = false;
+    document.body.classList.add('modal-open');
+    $('lockInput').value = '';
+    $('lockErr').textContent = '';
+    $('lockSkip').hidden = (mode !== 'setup');
+    $('lockReset').hidden = (mode !== 'unlock');
+    $('lockCancel').hidden = !(mode === 'change1' || mode === 'change2');
+    if (mode === 'setup') {
+      $('lockTitle').textContent = '처음 설정 — 잠금 암호';
+      $('lockDesc').textContent = 'APK에서 쓰던 4자리 암호(또는 원하는 숫자 4자리 이상)를 한 번만 입력하세요. 이 기기에만 저장되고, 다음부터는 묻지 않습니다.';
+      $('lockSubmit').textContent = '저장하고 시작';
+      $('lockInput').placeholder = '4자리 숫자';
+    } else if (mode === 'unlock') {
+      $('lockTitle').textContent = '잠금 해제';
+      $('lockDesc').textContent = '이 브라우저에 저장해 둔 잠금 암호를 입력하세요.';
+      $('lockSubmit').textContent = '잠금 해제';
+      $('lockInput').placeholder = '••••';
+    } else if (mode === 'change1') {
+      $('lockTitle').textContent = '현재 암호';
+      $('lockDesc').textContent = '암호를 바꾸려면 현재 암호를 입력하세요.';
+      $('lockSubmit').textContent = '다음';
+      $('lockInput').placeholder = '현재 암호';
+    } else if (mode === 'change2') {
+      $('lockTitle').textContent = '새 암호';
+      $('lockDesc').textContent = '새 잠금 암호(숫자 4자리 이상)를 입력하세요.';
+      $('lockSubmit').textContent = '저장';
+      $('lockInput').placeholder = '새 암호';
+    }
+    setTimeout(function () { try { $('lockInput').focus(); } catch (e) {} }, 50);
+  }
+  function closeLock() {
+    $('lock').hidden = true;
+    document.body.classList.remove('modal-open');
+    lockMode = null; lockPendingNew = null;
+  }
+
+  function lockError(msg) {
+    $('lockErr').textContent = msg;
+    var inp = $('lockInput');
+    inp.value = '';
+    try { inp.focus(); } catch (e) {}
+  }
+
+  function submitLock(val) {
+    var v = String(val || '').trim();
+    if (!/^[0-9]{4,12}$/.test(v)) { lockError('숫자 4~12자리로 입력하세요.'); return; }
+
+    if (lockMode === 'setup') {
+      var salt = randSalt();
+      lsSet(LS_LOCK, JSON.stringify({ v: 1, salt: salt, hash: hashPw(v, salt), at: Date.now() }));
+      lsSet(LS_LOCKED, '0');
+      closeLock();
+      toast('암호가 이 브라우저에 저장되었습니다.');
+    } else if (lockMode === 'unlock') {
+      var rec = readLockRec();
+      if (rec && rec.hash && hashPw(v, rec.salt) === rec.hash) {
+        lsSet(LS_LOCKED, '0');
+        closeLock();
+        toast('잠금 해제');
+      } else {
+        lockError('암호가 맞지 않습니다.');
+      }
+    } else if (lockMode === 'change1') {
+      var rec2 = readLockRec();
+      if (!rec2 || !rec2.hash) { openLock('setup'); return; }
+      if (hashPw(v, rec2.salt) === rec2.hash) {
+        lockPendingNew = true;
+        openLock('change2');
+      } else {
+        lockError('현재 암호가 맞지 않습니다.');
+      }
+    } else if (lockMode === 'change2') {
+      var salt2 = randSalt();
+      lsSet(LS_LOCK, JSON.stringify({ v: 1, salt: salt2, hash: hashPw(v, salt2), at: Date.now() }));
+      lsSet(LS_LOCKED, '0');
+      closeLock();
+      toast('암호가 변경되었습니다.');
+    }
+  }
+
+  function initLockOnLoad() {
+    var rec = readLockRec();
+    if (!rec) { openLock('setup'); return; }
+    if (rec.none) return; // 암호 없이 사용
+    if (lsGet(LS_LOCKED) === '1') { openLock('unlock'); return; }
+    /* 첫 1회 저장 후에는 묻지 않음 (자동 해제) */
+  }
+
+  /* ---------- 연결 상태 UI ---------- */
+  function canControl() { return state.mode === 'demo' || (state.mode === 'ble' && state.connected); }
+
+  function setConnectionUI() {
+    var t = '연결 안 됨', cls = '';
+    if (state.mode === 'demo') { t = 'DEMO · 가상 데이터'; cls = 'demo'; }
+    else if (state.connecting) { t = '연결 중…'; cls = 'connecting'; }
+    else if (state.connected) { t = '연결됨 · ' + (state.deviceName || 'BLE'); cls = 'ok'; }
+    $('connText').textContent = t;
+    $('connDot').className = 'dot ' + cls;
+    $('btnDisconnect').hidden = !(state.mode === 'ble' && (state.connected || state.connecting));
+    $('btnDemo').textContent = state.mode === 'demo' ? '데모 종료' : '데모 모드 켜기';
+    $('demoBadge').hidden = state.mode !== 'demo';
+    $('devName').textContent = state.deviceName || '—';
+    var on = canControl();
+    $('swWake').disabled = !on;
+    $('swAuto').disabled = !on;
+    $('swManual').disabled = !on;
+    $('btnCl').disabled = !on;
+    $('btnRs').disabled = !on;
+    $('btnEx').disabled = !on;
+    $('ctrlHint').textContent = on ? (state.mode === 'demo' ? 'DEMO 제어' : '실제 전송') : '연결 후 사용 가능';
+    $('connHint').hidden = false;
+    updateParkBtn();
+  }
+
+  function updateParkBtn() {
+    var btn = $('btnPark'), hint = $('parkHint');
+    if (!btn) return;
+    var on = canControl();
+    var blocked = Date.now() < state.parkingBlockUntil;
+    btn.disabled = !on || blocked;
+    btn.classList.toggle('active', !!(state.p && state.p.nPARKING_MODE === 1));
+    if (!on) hint.textContent = '연결 후 사용 가능';
+    else if (blocked) hint.textContent = '지금은 전류 ≥ 0.5A 라 잠김 (APK와 동일)';
+    else hint.textContent = '현재 조건 충족 — 길게 누르세요';
+  }
+
+  /* ---------- 수신 처리 ---------- */
+  function onRxChunk(text) {
+    var r = Core.feedRx(ble.rxBuf, text);
+    ble.rxBuf = r.rest;
+    for (var i = 0; i < r.lines.length; i++) handleRxLine(r.lines[i]);
+  }
+
+  function handleRxLine(line) {
+    var clean = line.replace(/\r$/, '');
+    state.rxCount++;
+    $('rxCount').textContent = String(state.rxCount);
+    if (clean.charAt(0) === '$' && clean.charAt(1) === 'M') {
+      var p = Core.parsePacket(line);
+      if (p) { logLine('RX', clean); onPacket(p); return; }
+      logLine('RX?', clean + '  (파싱 실패: 길이 ' + clean.length + ')');
+      return;
+    }
+    logLine('RX', clean);
+  }
+
+  function onPacket(p) {
+    state.p = p;
+    state.lastAt = Date.now();
+    if (p.nAmp >= 5) state.parkingBlockUntil = Date.now() + 4200; // APK nPARKING_CURRENT_CNT=250 (≈250프레임)
+    var d = Core.derive(p, getCapacityAh());
+    state.d = d;
+    pushSample(p.V, p.A);
+    render();
+  }
+
+  function pushSample(v, a) {
+    state.samplesV.push(v); state.samplesA.push(a);
+    if (state.samplesV.length > MAX_SAMPLES) state.samplesV.shift();
+    if (state.samplesA.length > MAX_SAMPLES) state.samplesA.shift();
+  }
+
+  function getCapacityAh() {
+    if (state.manualCapAh != null) return state.manualCapAh;
+    if (state.autoCapAh != null) return state.autoCapAh;
+    return 120;
+  }
+
+  /* ---------- 터치 피드백 (웹 오디오 클릭음 + 안드로이드 진동 + 반짝임) ---------- */
+  var LS_SFX = 'yahad.webble.sfx.v1';
+  var sfxEnabled = (lsGet(LS_SFX) !== '0');
+  var audioCtx = null;
+  function getAudioCtx() {
+    if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+      try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audioCtx = null; }
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      try { audioCtx.resume(); } catch (e) {}
+    }
+    return audioCtx;
+  }
+  function hapticFeedback(kind, el) {
+    if (el && el.classList) {
+      el.classList.remove('pulse');
+      void el.offsetWidth;
+      el.classList.add('pulse');
+      setTimeout(function () { el.classList.remove('pulse'); }, 220);
+    }
+    try {
+      if (navigator.vibrate) {
+        if (kind === 'done') navigator.vibrate([40, 50, 80]);
+        else if (kind === 'warn') navigator.vibrate([30, 40, 30]);
+        else navigator.vibrate(18);
+      }
+    } catch (e) {}
+    if (!sfxEnabled) return;
+    var ctx = getAudioCtx();
+    if (!ctx) return;
+    try {
+      var now = ctx.currentTime;
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      if (kind === 'done') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(660, now);
+        osc.frequency.setValueAtTime(990, now + 0.08);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+        osc.start(now); osc.stop(now + 0.25);
+      } else if (kind === 'warn') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(220, now);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        osc.start(now); osc.stop(now + 0.15);
+      } else if (kind === 'hold') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(520, now);
+        gain.gain.setValueAtTime(0.06, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+        osc.start(now); osc.stop(now + 0.07);
+      } else {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, now);
+        gain.gain.setValueAtTime(0.09, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+        osc.start(now); osc.stop(now + 0.05);
+      }
+    } catch (e) {}
+  }
+
+  /* ---------- 전송 ---------- */
+  function sendCmd(cmd) {
+    hapticFeedback(cmd === CMD.parking ? 'done' : 'tap');
+    var show = cmd.replace('\r', '');
+    if (state.mode === 'demo') {
+      demoCommand(cmd);
+      logLine('TX', show + '  (DEMO)');
+      return;
+    }
+    if (!(state.mode === 'ble' && state.connected && ble.writeChar)) { toast('먼저 기기에 연결하세요'); return; }
+    var bytes = new Uint8Array(cmd.length);
+    for (var i = 0; i < cmd.length; i++) bytes[i] = cmd.charCodeAt(i) & 0xff;
+    var ch = ble.writeChar;
+    var pr;
+    try {
+      if (ch.properties && ch.properties.writeWithoutResponse && !ch.properties.write) {
+        pr = ch.writeValueWithoutResponse(bytes);
+      } else if (typeof ch.writeValueWithResponse === 'function') {
+        pr = ch.writeValueWithResponse(bytes);
+      } else if (typeof ch.writeValue === 'function') {
+        pr = ch.writeValue(bytes);
+      } else {
+        pr = ch.writeValueWithoutResponse(bytes);
+      }
+    } catch (e) {
+      logLine('TX!', show + '  ERROR ' + e);
+      toast('전송 실패: ' + show);
+      return;
+    }
+    Promise.resolve(pr).then(function () {
+      logLine('TX', show);
+    }).catch(function (e) {
+      logLine('TX!', show + '  ERROR ' + (e && e.message ? e.message : e));
+      toast('전송 실패: ' + show);
+    });
+  }
+
+  /* ---------- BLE 연결 ---------- */
+  function btAvailable() {
+    return !!(navigator.bluetooth && navigator.bluetooth.requestDevice);
+  }
+
+  function showBtBannerIfNeeded() {
+    var b = $('btBanner');
+    if (!btAvailable()) {
+      b.hidden = false;
+      b.innerHTML = '<b>이 브라우저는 Web Bluetooth를 지원하지 않습니다.</b><br>' +
+        '아이폰은 App Store의 <b>Bluefy – Web BLE Browser</b>에서 이 페이지를 <b>https 주소</b>로 여세요. (Safari 기본 브라우저는 미지원 · PC는 Chrome/Edge)';
+      return false;
+    }
+    if (window.isSecureContext === false) {
+      b.hidden = false;
+      b.innerHTML = '<b>https 연결이 아닙니다.</b> Bluefy는 https(보안 연결)에서만 Bluetooth를 허용합니다. https 주소로 열어주세요.';
+      return false;
+    }
+    b.hidden = true;
+    return true;
+  }
+
+  function bytesToAscii(dv) {
+    var u8 = new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength);
+    var s = '';
+    for (var i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]);
+    return s;
+  }
+
+  function onNotify(ev) {
+    var dv = ev.target.value;
+    if (!dv) return;
+    onRxChunk(bytesToAscii(dv));
+  }
+
+  function onGattDisconnected() {
+    state.connected = false;
+    logLine('SYS', '연결이 끊어졌습니다 (gattserverdisconnected)');
+    toast('BLE 연결이 끊어졌습니다');
+    setConnectionUI();
+  }
+
+  function disconnectBle() {
+    try { if (ble.device && ble.device.gatt && ble.device.gatt.connected) ble.device.gatt.disconnect(); } catch (e) {}
+    ble.device = null; ble.server = null; ble.writeChar = null; ble.notifyChar = null; ble.rxBuf = '';
+    state.connected = false; state.connecting = false;
+    if (state.mode === 'ble') state.mode = 'idle';
+    setConnectionUI();
+  }
+
+  async function connectBLE(showAll) {
+    if (!showBtBannerIfNeeded()) { toast('Web Bluetooth를 사용할 수 없습니다 — 안내를 확인하세요'); return; }
+    if (state.mode === 'demo') stopDemo(true);
+    if (state.mode === 'ble' && (state.connected || state.connecting)) disconnectBle();
+
+    var opts;
+    if (showAll) opts = { acceptAllDevices: true, optionalServices: [SERVICE_UUID] };
+    else opts = { filters: [{ namePrefix: 'YB' }, { services: [SERVICE_UUID] }], optionalServices: [SERVICE_UUID] };
+
+    var device;
+    try {
+      device = await navigator.bluetooth.requestDevice(opts);
+    } catch (e) {
+      if (e && e.name === 'NotFoundError') { logLine('SYS', '기기 선택 취소'); toast('기기 선택이 취소되었습니다'); }
+      else { logLine('SYS', 'requestDevice 오류: ' + (e && e.message ? e.message : e)); toast('기기 검색 실패: ' + (e && e.message ? e.message : e)); }
+      return;
+    }
+    if (!device) return;
+
+    ble.device = device;
+    ble.rxBuf = '';
+    state.deviceName = device.name || '(이름 없음)';
+    state.autoCapAh = Core.capacityFromName(device.name || '');
+    state.mode = 'ble';
+    state.connecting = true;
+    state.connected = false;
+    setConnectionUI();
+    renderCapInfo();
+    logLine('SYS', '기기 선택: ' + state.deviceName + (state.autoCapAh ? ' (용량 ' + state.autoCapAh + 'Ah)' : ''));
+
+    if (typeof device.addEventListener === 'function') {
+      device.addEventListener('gattserverdisconnected', onGattDisconnected);
+    } else if (typeof device.ongattserverdisconnected === 'undefined') {
+      device.ongattserverdisconnected = onGattDisconnected;
+    }
+
+    try {
+      var server = await device.gatt.connect();
+      var service = await server.getPrimaryService(SERVICE_UUID);
+      var writeChar = await service.getCharacteristic(CHAR_WRITE_UUID);
+      var notifyChar = await service.getCharacteristic(CHAR_NOTIFY_UUID);
+      await notifyChar.startNotifications();
+      notifyChar.addEventListener('characteristicvaluechanged', onNotify);
+      ble.server = server; ble.writeChar = writeChar; ble.notifyChar = notifyChar;
+      state.connected = true; state.connecting = false;
+      logLine('SYS', '연결 완료 · 서비스 fff0 · notify fff1 · write fff2');
+      setConnectionUI();
+      toast('연결되었습니다: ' + state.deviceName);
+    } catch (e) {
+      state.connecting = false; state.connected = false;
+      state.mode = 'idle';
+      logLine('SYS', '연결 실패: ' + (e && e.message ? e.message : e));
+      toast('연결 실패: ' + (e && e.message ? e.message : e));
+      setConnectionUI();
+    }
+  }
+
+  /* ---------- 데모 모드 ---------- */
+  var demoState = null, demoTimer = null;
+
+  function demoStart() {
+    if (state.mode === 'ble') disconnectBle();
+    state.mode = 'demo';
+    state.connected = false; state.connecting = false;
+    state.deviceName = 'YB120-DEMO';
+    state.autoCapAh = 120;
+    state.samplesV = []; state.samplesA = [];
+    demoState = {
+      tick: 0, wh: -320, flags: { pb: 1, ab: 0, ht: 0, ihs: 1, wake: 0, manual: 0, park: 0 }
+    };
+    logLine('SYS', '데모 모드 시작 — 가상 데이터 (실제 배터리 아님)');
+    setConnectionUI();
+    renderCapInfo();
+    demoStep();
+    demoTimer = setInterval(demoStep, 1000);
+    toast('데모 모드 시작 (DEMO)');
+  }
+
+  function stopDemo(silent) {
+    if (demoTimer) { clearInterval(demoTimer); demoTimer = null; }
+    demoState = null;
+    if (state.mode === 'demo') state.mode = 'idle';
+    state.connected = false; state.deviceName = '';
+    state.samplesV = []; state.samplesA = [];
+    state.p = null; state.d = null;
+    if (!silent) { logLine('SYS', '데모 모드 종료'); toast('데모 모드 종료'); }
+    setConnectionUI();
+    renderClear();
+  }
+
+  function demoStep() {
+    if (!demoState) return;
+    var t = demoState.tick++;
+    var phase = t % 64;
+    var amp;
+    if (phase < 6) amp = 0;          // 대기
+    else if (phase < 26) amp = 25.0; // 충전
+    else if (phase < 58) amp = -12.5; // 방전
+    else amp = 0;
+
+    var capWh = 1280;
+    demoState.wh += amp * 13.3 * (1 / 60); // 1초 = 1분 가속
+    if (demoState.wh > 0) demoState.wh = 0;
+    if (demoState.wh < -capWh) demoState.wh = -capWh;
+
+    var wob = ((t * 7) % 5) - 2;
+    var base = amp > 0 ? 3.34 : (amp < 0 ? 3.30 : 3.32);
+    var cells = [
+      Math.round((base + wob * 0.002) * 100),
+      Math.round((base + (((t * 3) % 3) - 1) * 0.001) * 100),
+      Math.round((base - wob * 0.002) * 100),
+      Math.round((base + 0.001) * 100)
+    ];
+    var pk = {
+      cells: cells,
+      bmsT: 29 + (t % 3), batT: 24 + (t % 2),
+      pb: demoState.flags.pb, ab: demoState.flags.ab, ht: demoState.flags.ht,
+      st: amp > 0 ? 2 : (amp < 0 ? 1 : 3),
+      ihs: demoState.flags.ihs,
+      amp10: Math.round(amp * 10),
+      wake: demoState.flags.wake, manual: demoState.flags.manual,
+      fwDigit: 6, stVolt100: 250,
+      ahOld100: Math.round((1280 + demoState.wh) / 12.8 * 100),
+      whOld100: Math.round(demoState.wh * 100),
+      ahMax10: 853, parking: demoState.flags.park
+    };
+    var msg = Core.buildPacket(pk);
+    logLine('RX', msg.replace('\r', '') + '  (DEMO)');
+    var p = Core.parsePacket(msg);
+    if (p) onPacket(p);
+  }
+
+  function demoCommand(cmd) {
+    if (!demoState) return;
+    var c = cmd.replace('\r', '');
+    if (c === '#w1') demoState.flags.wake = 1;
+    else if (c === '#w0') demoState.flags.wake = 0;
+    else if (c === '#s1') demoState.flags.ihs = 1;
+    else if (c === '#s0') demoState.flags.ihs = 0;
+    else if (c === '#m1') demoState.flags.manual = 1;
+    else if (c === '#m0') demoState.flags.manual = 0;
+    else if (c === '#pk') demoState.flags.park = demoState.flags.park ? 0 : 1;
+    else if (c === '#cl') { demoState.wh = 0; }
+    else if (c === '#Rs') { demoState.wh = -320; demoState.flags.wake = 0; demoState.flags.manual = 0; demoState.flags.ihs = 1; demoState.flags.park = 0; }
+    else if (c === '#Ex') { demoState.flags.park = 0; }
+    if (demoState) demoStep(); // 데모는 즉시 응답 패킷을 한 번 더 보내 화면을 갱신
+    toast('DEMO: ' + c + ' 반영');
+  }
+
+  /* ---------- 렌더 ---------- */
+  function pad3(n) {
+    var neg = n < 0; var s = String(Math.abs(n));
+    while (s.length < 3) s = '0' + s;
+    return (neg ? '-' : '') + s;
+  }
+  function fmtTemp(t) {
+    if (t === -55) return '---℃';
+    if (t < 0) return '-' + pad2d(Math.abs(t)) + '℃';   // APK "%03d℃": -5 → "-05℃"
+    return pad3(t) + '℃';                               // 26 → "026℃"
+  }
+  function fmt2(x) { return (Math.round(x * 100) / 100).toFixed(2); }
+
+  function buildCells() {
+    var box = $('cells'); if (!box) return;
+    box.innerHTML = '';
+    for (var i = 0; i < 4; i++) {
+      var row = document.createElement('div'); row.className = 'cell';
+      var nm = document.createElement('div'); nm.className = 'cname'; nm.textContent = 'Cell ' + (i + 1);
+      var bar = document.createElement('div'); bar.className = 'cbar';
+      var fill = document.createElement('div'); fill.className = 'cfill'; fill.id = 'cellBar' + i;
+      bar.appendChild(fill);
+      var val = document.createElement('div'); val.className = 'cval'; val.id = 'cellVal' + i; val.textContent = '—';
+      row.appendChild(nm); row.appendChild(bar); row.appendChild(val);
+      box.appendChild(row);
+    }
+  }
+
+  function renderClear() {
+    $('socNum').textContent = '--%';
+    $('socArc').style.strokeDasharray = String(2 * Math.PI * 52);
+    $('socArc').style.strokeDashoffset = String(2 * Math.PI * 52);
+    $('vTotal').textContent = '--.--';
+    $('aTotal').textContent = '--.-';
+    $('aDir').className = 'chip idle'; $('aDir').textContent = '대기';
+    $('powerVal').textContent = '—';
+    $('lastUpdate').textContent = '—';
+    $('vDeltaFoot').textContent = '—';
+    $('cellDelta').textContent = '편차 — mV';
+    for (var i = 0; i < 4; i++) {
+      var f = $('cellBar' + i); if (f) { f.style.width = '0%'; f.className = 'cfill'; }
+      var v = $('cellVal' + i); if (v) v.textContent = '—';
+    }
+    $('tBms').textContent = '--'; $('tBat').textContent = '--';
+    $('stInfo').textContent = 'ST —';
+    $('badges').innerHTML = '';
+    $('timeNote').textContent = '—';
+    $('tCharge').textContent = '—'; $('tCharge').className = 'dimv';
+    $('tUse').textContent = '—'; $('tUse').className = 'dimv';
+    $('whah').textContent = '—'; $('stVolt').textContent = '—';
+    $('pkAmp').textContent = '—'; $('fwVer').textContent = '—';
+    $('warnBox').hidden = true; $('warnBox').innerHTML = '';
+    $('chVLast').textContent = '—'; $('chALast').textContent = '—';
+    $('chVLast').textContent = '—';
+    renderCapInfo();
+    renderCharts();
+  }
+
+  function renderCapInfo() {
+    var cap = getCapacityAh();
+    var el = $('capInfo'); if (!el) return;
+    var src = (state.manualCapAh != null) ? '수동' : (state.autoCapAh != null ? '기기명' : '기본값');
+    el.textContent = cap + 'Ah (' + src + ')';
+  }
+
+  function render() {
+    var p = state.p, d = state.d;
+    if (!p || !d) { renderClear(); return; }
+
+    /* SOC 링 */
+    var C = 2 * Math.PI * 52;
+    var socShow = (d.soc == null) ? null : Math.max(0, Math.min(100, d.soc));
+    $('socArc').style.strokeDasharray = String(C);
+    $('socArc').style.strokeDashoffset = String(C * (1 - (socShow == null ? 0 : socShow) / 100));
+    $('socNum').textContent = (d.soc == null) ? '--%' : (pad3(d.soc) + '%');
+
+    /* 전압/전류/전력 */
+    $('vTotal').textContent = p.V.toFixed(2);
+    $('aTotal').textContent = p.A.toFixed(1);
+    var dir = p.nAmp > 0 ? 'charge' : (p.nAmp < 0 ? 'discharge' : 'idle');
+    $('aDir').className = 'chip ' + dir;
+    $('aDir').textContent = dir === 'charge' ? '충전 중' : (dir === 'discharge' ? '방전 중' : '대기');
+    $('powerVal').textContent = (p.A === 0) ? '0.0 W' : (dir === 'charge' ? '충전 ' : '방전 ') + Math.abs(p.W).toFixed(1) + ' W';
+
+    var upd = new Date(state.lastAt);
+    function z(n) { return (n < 10 ? '0' : '') + n; }
+    $('lastUpdate').textContent = z(upd.getHours()) + ':' + z(upd.getMinutes()) + ':' + z(upd.getSeconds());
+
+    /* 셀 */
+    $('vDeltaFoot').textContent = (d.vDelta * 10) + ' mV';
+    $('cellDelta').textContent = '편차 ' + (d.vDelta * 10) + ' mV · 최소 C' + d.vMinCell + ' / 최대 C' + d.vMaxCell;
+    for (var i = 0; i < 4; i++) {
+      var v01 = p.ss[i];
+      var pct = ((v01 - 280) / (350 - 280)) * 100;
+      pct = Math.max(2, Math.min(100, pct));
+      var f = $('cellBar' + i);
+      f.style.width = pct.toFixed(1) + '%';
+      var cls = 'cfill';
+      if (v01 < 300) cls += ' low';
+      else if (v01 < 320) cls += ' mid';
+      else cls += ' high';
+      if (v01 === d.vMin) cls += ' min';
+      f.className = cls;
+      $('cellVal' + i).innerHTML = (v01 / 100).toFixed(2) + '<small>V</small>';
+    }
+
+    /* 온도 */
+    $('tBms').innerHTML = fmtTemp(p.nTemp);
+    $('tBat').innerHTML = fmtTemp(p.nTemp2);
+
+    /* 상태 배지 */
+    $('stInfo').textContent = 'ST ' + p.nST + (d.fet.bit4 ? ' · bit4' : '');
+    var b = [];
+    b.push({ on: p.nPB === 1, cls: 'green', t: 'PB 수동밸런스' });
+    b.push({ on: p.nAB === 1, cls: 'green', t: 'AB 능동밸런스' });
+    b.push({ on: p.nHT === 1, cls: 'amber', t: 'HT 히터' });
+    b.push({ on: p.nIHS === 1, cls: 'violet', t: 'IHS AUTO' });
+    b.push({ on: p.nIHS_MANUAL === 1, cls: 'violet', t: 'IHS MANUAL' });
+    b.push({ on: p.nWAKE_UP === 1, cls: 'amber', t: 'WAKE-UP' });
+    b.push({ on: p.nPARKING_MODE === 1, cls: 'red', t: 'PARKING' });
+    b.push({ on: d.fet.charge, cls: 'green', t: 'CFET 충전' });
+    b.push({ on: d.fet.discharge, cls: 'green', t: 'DFET 방전' });
+    b.push({ on: d.fet.bit4, cls: 'red', t: 'ST bit4' });
+    var html = '';
+    for (var k = 0; k < b.length; k++) {
+      html += '<span class="bdg' + (b[k].on ? ' on ' + b[k].cls : '') + '"><i></i>' + b[k].t + '</span>';
+    }
+    html += '<span class="bdg st' + (p.nST ? ' on' : '') + '"><i></i>ST ' + p.nST + '</span>';
+    $('badges').innerHTML = html;
+
+    /* 경고 */
+    var wb = $('warnBox');
+    if (d.warns.length) {
+      wb.hidden = false;
+      var wh = '';
+      for (var w = 0; w < d.warns.length; w++) wh += '<div class="warnline ' + d.warns[w].level + '">⚠ ' + d.warns[w].text + '</div>';
+      wb.innerHTML = wh;
+    } else { wb.hidden = true; wb.innerHTML = ''; }
+
+    /* 예상 시간 */
+    $('timeNote').textContent = d.timeKind === 'none' ? d.timeText : (d.timeKind === 'charge' ? '충전 중' : '방전 중');
+    var tc = $('tCharge'), tu = $('tUse');
+    if (d.timeKind === 'charge') { tc.textContent = d.timeText; tc.className = 'active'; } else { tc.textContent = '—'; tc.className = 'dimv'; }
+    if (d.timeKind === 'use') { tu.textContent = d.timeText; tu.className = 'active'; } else { tu.textContent = '—'; tu.className = 'dimv'; }
+
+    $('whah').textContent = (p.nWH_old / 100).toFixed(2) + ' Wh / ' + (p.nAH_old / 100).toFixed(2) + ' Ah';
+    $('stVolt').textContent = p.nFW !== 0 ? (p.nST_Volt / 100).toFixed(2) + ' V' : '— (FW 정보 없음)';
+    $('pkAmp').textContent = (p.nAH_max / 10).toFixed(2) + ' A';
+    $('fwVer').textContent = p.nFW !== 0 ? 'BMS F/W V1.' + p.nFW : '—';
+    renderCapInfo();
+
+    /* 스위치 표시 */
+    $('swWake').classList.toggle('on', p.nWAKE_UP === 1);
+    $('swAuto').classList.toggle('on', p.nIHS === 1);
+    $('swManual').classList.toggle('on', p.nIHS_MANUAL === 1);
+    $('swWakeSt').textContent = p.nWAKE_UP === 1 ? 'ON' : 'OFF';
+    $('swAutoSt').textContent = p.nIHS === 1 ? 'ON' : 'OFF';
+    $('swManualSt').textContent = p.nIHS_MANUAL === 1 ? 'ON' : 'OFF';
+    updateParkBtn();
+
+    /* 그래프 */
+    $('chartN').textContent = String(state.samplesV.length);
+    $('chVLast').textContent = p.V.toFixed(2) + ' V';
+    $('chALast').textContent = p.A.toFixed(1) + ' A';
+    renderCharts();
+  }
+
+  /* ---------- 차트 ---------- */
+  function drawChart(canvas, data, color, opts) {
+    if (!canvas || !canvas.getContext) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 3);
+    var cssW = canvas.clientWidth || 340;
+    var cssH = opts.height;
+    if (canvas.width !== Math.round(cssW * dpr) || canvas.height !== Math.round(cssH * dpr)) {
+      canvas.width = Math.round(cssW * dpr);
+      canvas.height = Math.round(cssH * dpr);
+    }
+    var ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, cssW, cssH);
+
+    var padL = 42, padR = 8, padT = 10, padB = 10;
+    var x0 = padL, x1 = cssW - padR, y0 = padT, y1 = cssH - padB;
+
+    if (!data || !data.length) {
+      ctx.fillStyle = '#5c7086';
+      ctx.font = '12px -apple-system, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('데이터 없음 — 기기 연결 또는 데모 모드', (x0 + x1) / 2, (y0 + y1) / 2);
+      return;
+    }
+
+    var min = Infinity, max = -Infinity, i;
+    for (i = 0; i < data.length; i++) { if (data[i] < min) min = data[i]; if (data[i] > max) max = data[i]; }
+
+    if (opts.symmetric) {
+      var m = Math.max(Math.abs(min), Math.abs(max), opts.minRange || 1);
+      m = m * 1.15;
+      min = -m; max = m;
+    } else {
+      var span = max - min;
+      var minSpan = opts.minRange || 0.1;
+      if (span < minSpan) { var mid = (max + min) / 2; min = mid - minSpan / 2; max = mid + minSpan / 2; }
+      var ps = (max - min) * 0.12;
+      min -= ps; max += ps;
+    }
+    function yOf(v) { return y1 - (v - min) / (max - min) * (y1 - y0); }
+
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = '#1d2b3a';
+    ctx.fillStyle = '#8ba0b6';
+    ctx.font = '10px ui-monospace, Menlo, monospace';
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    for (i = 0; i <= 3; i++) {
+      var val = min + (max - min) * i / 3;
+      var yy = yOf(val);
+      ctx.beginPath(); ctx.moveTo(x0, yy); ctx.lineTo(x1, yy); ctx.stroke();
+      ctx.fillText(opts.fmt(val), x0 - 5, yy);
+    }
+    if (opts.symmetric) {
+      ctx.strokeStyle = '#33475c';
+      ctx.beginPath(); ctx.moveTo(x0, yOf(0)); ctx.lineTo(x1, yOf(0)); ctx.stroke();
+    }
+
+    var n = data.length;
+    var dx = n > 1 ? (x1 - x0) / (n - 1) : 0;
+    ctx.beginPath();
+    for (i = 0; i < n; i++) {
+      var px = x0 + dx * i, py = yOf(data[i]);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.strokeStyle = color;
+    ctx.stroke();
+
+    if (n > 1) {
+      ctx.lineTo(x0 + dx * (n - 1), y1); ctx.lineTo(x0, y1); ctx.closePath();
+      var grad = ctx.createLinearGradient(0, y0, 0, y1);
+      grad.addColorStop(0, opts.fill || 'rgba(34,211,238,0.25)');
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = grad; ctx.fill();
+    }
+    var lx = x0 + dx * (n - 1), ly = yOf(data[n - 1]);
+    ctx.beginPath(); ctx.arc(lx, ly, 3, 0, Math.PI * 2); ctx.fillStyle = color; ctx.fill();
+  }
+
+  function renderCharts() {
+    drawChart($('chV'), state.samplesV, '#22d3ee', {
+      height: 120, minRange: 0.10, fill: 'rgba(34,211,238,0.22)',
+      fmt: function (v) { return v.toFixed(2); }
+    });
+    drawChart($('chA'), state.samplesA, '#a78bfa', {
+      height: 120, symmetric: true, minRange: 2, fill: 'rgba(167,139,250,0.20)',
+      fmt: function (v) { return v.toFixed(1); }
+    });
+  }
+
+  /* ---------- 제어 버튼 ---------- */
+  function requireControl() {
+    if (canControl()) return true;
+    toast('먼저 기기에 연결하거나 데모 모드를 켜세요');
+    return false;
+  }
+
+  function onWakeClick() {
+    if (!requireControl()) return;
+    var p = state.p;
+    if (!p) { toast('아직 배터리 데이터가 없습니다'); return; }
+    if (p.nVolt <= 1190 && p.nWAKE_UP === 0) toast('배터리 11.90V 이하 — APK 안내: “WAKE-UP 시작. 시동을 켜주세요.”');
+    if (p.nWAKE_UP !== 0) sendCmd(CMD.wakeOff); else sendCmd(CMD.wakeOn);
+  }
+  function onAutoClick() {
+    if (!requireControl()) return;
+    var p = state.p; if (!p) { toast('아직 배터리 데이터가 없습니다'); return; }
+    if (p.nIHS !== 0) sendCmd(CMD.autoOff); else sendCmd(CMD.autoOn);
+  }
+  function onManualClick() {
+    if (!requireControl()) return;
+    var p = state.p; if (!p) { toast('아직 배터리 데이터가 없습니다'); return; }
+    if (p.nIHS !== 0) { toast('“현재 IHS_AUTO 입니다.” — 자동 모드에서는 수동 전환이 막힙니다 (APK 동작)'); return; }
+    if (p.nIHS_MANUAL !== 0) sendCmd(CMD.manOff); else sendCmd(CMD.manOn);
+    if (p.nTemp2 <= 5) toast('배터리 5℃ 이하 — “5도 이하 저온에서 작동합니다.” (APK 알림)');
+  }
+
+  /* 장기주차: 5초 길게 누르기 → #pk */
+  var parkHoldTimer = null, parkHoldStart = 0, parkRaf = null, parkLastSec = 0;
+  var PARK_HOLD_MS = 5000;
+  function parkHoldStartFn(ev) {
+    if (ev && ev.preventDefault) ev.preventDefault();
+    if ($('btnPark').disabled) {
+      if (canControl() && Date.now() < state.parkingBlockUntil) {
+        hapticFeedback('warn', $('btnPark'));
+        toast('전류가 0.5A 이상이면 장기주차(#pk)를 보낼 수 없습니다 (APK 조건)');
+      }
+      return;
+    }
+    hapticFeedback('hold');
+    $('btnPark').classList.add('holding');
+    parkHoldStart = Date.now();
+    parkLastSec = 5;
+    if ($('parkSub')) $('parkSub').textContent = '5초 남음';
+    parkTick();
+    parkHoldTimer = setTimeout(function () {
+      parkEndHold();
+      $('btnPark').classList.add('done-flash');
+      if ($('parkSub')) $('parkSub').textContent = '전송 완료!';
+      setTimeout(function () {
+        $('btnPark').classList.remove('done-flash');
+        if ($('parkSub')) $('parkSub').textContent = '누르고 5초';
+      }, 1200);
+      sendCmd(CMD.parking);
+    }, PARK_HOLD_MS);
+  }
+  function parkTick() {
+    if (!parkHoldTimer && parkHoldStart === 0) return;
+    var elapsed = Date.now() - parkHoldStart;
+    var el = elapsed / PARK_HOLD_MS;
+    if (el > 1) el = 1;
+    $('parkFill').style.width = (el * 100).toFixed(1) + '%';
+    var rem = Math.max(1, Math.ceil((PARK_HOLD_MS - elapsed) / 1000));
+    if (rem !== parkLastSec) {
+      parkLastSec = rem;
+      if ($('parkSub')) $('parkSub').textContent = rem + '초 남음';
+      hapticFeedback('hold');
+    }
+    if (el < 1) parkRaf = requestAnimationFrame(parkTick);
+  }
+  function parkEndHold() {
+    if (parkHoldTimer) { clearTimeout(parkHoldTimer); parkHoldTimer = null; }
+    if (parkRaf) { cancelAnimationFrame(parkRaf); parkRaf = null; }
+    parkHoldStart = 0;
+    parkLastSec = 0;
+    $('btnPark').classList.remove('holding');
+    $('parkFill').style.width = '0%';
+    if ($('parkSub') && !$('btnPark').classList.contains('done-flash')) $('parkSub').textContent = '누르고 5초';
+  }
+
+  function onClClick() {
+    if (!requireControl()) return;
+    confirmModal({
+      title: '누적 초기화 (#cl) 전송',
+      body: 'APK에서는 “용량” 상자를 2초 길게 눌러 보내는 명령입니다.\n누적 Wh/Ah(용량 기준값)가 초기화될 수 있습니다.\n\n보내시겠습니까?',
+      okText: '전송 #cl', danger: true
+    }).then(function (ok) { if (ok) sendCmd(CMD.clear); });
+  }
+  function onRsClick() {
+    if (!requireControl()) return;
+    confirmModal({
+      title: '리셋 (#Rs) 전송',
+      body: 'APK에서 1초 길게 누르는 자리(좌상단)에 매핑된 리셋 명령입니다.\n펌웨어가 누적값·상태를 초기화할 수 있습니다.\n\n보내시겠습니까?',
+      okText: '전송 #Rs', danger: true
+    }).then(function (ok) { if (ok) sendCmd(CMD.reset); });
+  }
+  function onExClick() {
+    if (!requireControl()) return;
+    confirmModal({
+      title: 'Ex (#Ex) 전송',
+      body: 'APK에서 1초 길게 누르는 자리(상단 IHS 아이콘 위)에 매핑된 Ex 명령입니다.\nAPK에 설명이 없는 명령이라 펌웨어 동작을 확인한 뒤 쓰세요.\n\n보내시겠습니까?',
+      okText: '전송 #Ex', danger: true
+    }).then(function (ok) { if (ok) sendCmd(CMD.exit); });
+  }
+
+  /* ---------- 메뉴 ---------- */
+  function openMenu() {
+    var c = getCapacityAh();
+    $('capInput').value = (c != null) ? String(c) : '';
+    $('menu').hidden = false;
+    document.body.classList.add('modal-open');
+  }
+  function closeMenu() {
+    $('menu').hidden = true;
+    document.body.classList.remove('modal-open');
+  }
+
+  /* ---------- 이벤트 연결 ---------- */
+  function init() {
+    // localStorage 용량 (먼저 읽어야 첫 렌더의 용량 표시가 맞음)
+    var savedCap = lsGet(LS_CAP);
+    if (savedCap) { var n = parseInt(savedCap, 10); if (n > 0) state.manualCapAh = n; }
+
+    buildCells();
+    renderClear();
+    showBtBannerIfNeeded();
+
+    // 잠금
+    $('lockForm').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      submitLock($('lockInput').value);
+    });
+    $('lockSkip').addEventListener('click', function () {
+      lsSet(LS_LOCK, JSON.stringify({ v: 1, none: true, at: Date.now() }));
+      lsSet(LS_LOCKED, '0');
+      closeLock();
+      toast('암호 없이 시작합니다. 설정에서 언제든 추가할 수 있습니다.');
+    });
+    $('lockReset').addEventListener('click', function () {
+      confirmModal({
+        title: '저장된 암호 지우기',
+        body: '이 브라우저에 저장된 잠금 암호를 지우고 새로 설정합니다.\n계속하시겠습니까?',
+        okText: '지우기', danger: true
+      }).then(function (ok) {
+        if (!ok) return;
+        lsDel(LS_LOCK); lsDel(LS_LOCKED);
+        openLock('setup');
+      });
+    });
+    $('lockCancel').addEventListener('click', function () { closeLock(); });
+
+    // 연결 버튼
+    $('btnConnect').addEventListener('click', function () { connectBLE(false); });
+    $('btnConnectAll').addEventListener('click', function () { connectBLE(true); });
+    $('btnDisconnect').addEventListener('click', function () { disconnectBle(); toast('연결을 해제했습니다'); });
+    $('btnDemo').addEventListener('click', function () {
+      if (state.mode === 'demo') stopDemo(false); else demoStart();
+    });
+
+    // 제어
+    $('swWake').addEventListener('click', onWakeClick);
+    $('swAuto').addEventListener('click', onAutoClick);
+    $('swManual').addEventListener('click', onManualClick);
+    $('btnCl').addEventListener('click', onClClick);
+    $('btnRs').addEventListener('click', onRsClick);
+    $('btnEx').addEventListener('click', onExClick);
+
+    var parkBtn = $('btnPark');
+    var parkHolding = false;
+    function onParkStart(e) {
+      if (e && e.cancelable) e.preventDefault();
+      if (parkHolding) return;
+      parkHolding = true;
+      parkHoldStartFn(e);
+    }
+    function onParkEnd() {
+      parkHolding = false;
+      parkEndHold();
+    }
+    parkBtn.addEventListener('touchstart', onParkStart, { passive: false });
+    parkBtn.addEventListener('touchend', onParkEnd);
+    parkBtn.addEventListener('touchcancel', onParkEnd);
+    parkBtn.addEventListener('pointerdown', onParkStart);
+    parkBtn.addEventListener('pointerup', onParkEnd);
+    parkBtn.addEventListener('pointerleave', onParkEnd);
+    parkBtn.addEventListener('pointercancel', onParkEnd);
+    parkBtn.addEventListener('mousedown', onParkStart);
+    parkBtn.addEventListener('mouseup', onParkEnd);
+    parkBtn.addEventListener('mouseleave', onParkEnd);
+    parkBtn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    parkBtn.addEventListener('selectstart', function (e) { e.preventDefault(); });
+
+    // 로그
+    $('btnClearLog').addEventListener('click', function () { state.log = []; renderLog(); });
+    $('btnCopyLog').addEventListener('click', function () {
+      var text = state.log.length ? state.log.join('\n') : '(로그 없음)';
+      copyText(text);
+    });
+
+    // 모달
+    $('modalOk').addEventListener('click', function () { closeModal(true); });
+    $('modalCancel').addEventListener('click', function () { closeModal(false); });
+
+    // 메뉴
+    $('btnMenu').addEventListener('click', openMenu);
+    $('menuClose').addEventListener('click', closeMenu);
+    $('menu').addEventListener('click', function (e) { if (e.target === $('menu')) closeMenu(); });
+    $('btnCapSave').addEventListener('click', function () {
+      var v = parseInt($('capInput').value, 10);
+      if (!(v > 0 && v < 1000)) { toast('1~999 사이 숫자를 입력하세요'); return; }
+      state.manualCapAh = v; lsSet(LS_CAP, String(v));
+      renderCapInfo();
+      if (state.p) { state.d = Core.derive(state.p, getCapacityAh()); render(); }
+      toast('용량 ' + v + 'Ah 로 저장했습니다');
+    });
+    $('btnCapAuto').addEventListener('click', function () {
+      state.manualCapAh = null; lsDel(LS_CAP);
+      $('capInput').value = state.autoCapAh != null ? String(state.autoCapAh) : '';
+      renderCapInfo();
+      if (state.p) { state.d = Core.derive(state.p, getCapacityAh()); render(); }
+      hapticFeedback('tap', $('btnCapAuto'));
+      toast(state.autoCapAh != null ? ('자동 용량 ' + state.autoCapAh + 'Ah (기기명)') : '기기명에서 용량을 읽지 못했습니다');
+    });
+    if ($('btnSfxToggle')) {
+      $('btnSfxToggle').textContent = sfxEnabled ? '효과음 ON' : '효과음 OFF';
+      $('btnSfxToggle').addEventListener('click', function () {
+        sfxEnabled = !sfxEnabled;
+        lsSet(LS_SFX, sfxEnabled ? '1' : '0');
+        $('btnSfxToggle').textContent = sfxEnabled ? '효과음 ON' : '효과음 OFF';
+        hapticFeedback('tap', $('btnSfxToggle'));
+      });
+    }
+    $('btnLockNow').addEventListener('click', function () {
+      var rec = readLockRec();
+      if (!rec || rec.none || !rec.hash) { closeMenu(); openLock('setup'); return; }
+      lsSet(LS_LOCKED, '1');
+      closeMenu();
+      openLock('unlock');
+    });
+    $('btnChangePw').addEventListener('click', function () {
+      var rec = readLockRec();
+      closeMenu();
+      if (!rec || rec.none || !rec.hash) openLock('setup'); else openLock('change1');
+    });
+    $('btnRmPw').addEventListener('click', function () {
+      confirmModal({ title: '암호 삭제', body: '이 브라우저에 저장된 잠금 암호를 삭제할까요?\n다음에 열 때 새로 설정합니다.', okText: '삭제', danger: true })
+        .then(function (ok) {
+          if (!ok) return;
+          lsDel(LS_LOCK); lsDel(LS_LOCKED);
+          closeMenu();
+          toast('암호가 삭제되었습니다');
+        });
+    });
+
+    window.addEventListener('resize', function () { renderCharts(); });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) updateParkBtn(); });
+    setInterval(updateParkBtn, 1000);
+
+    setConnectionUI();
+    initLockOnLoad();
+  }
+
+  function copyText(text) {
+    function fallback() {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.focus(); ta.select();
+        var ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        toast(ok ? '로그를 복사했습니다' : '복사 실패 — 길게 눌러 직접 복사하세요');
+      } catch (e) { toast('복사 실패 — 길게 눌러 직접 복사하세요'); }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { toast('로그를 복사했습니다'); }, fallback);
+    } else fallback();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+
+})();
+</script>
+</body>
+</html>
