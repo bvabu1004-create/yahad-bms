@@ -348,6 +348,82 @@
     .big{font-size:46px;}
     .ring-wrap, .ring{width:146px; height:146px;}
   }
+
+  /* ---------- 셀 편차 진단 배지 (#2) ---------- */
+  .health-row{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:0 0 10px;}
+  .delta-badge{
+    display:inline-flex; align-items:center; gap:6px;
+    padding:4px 10px; border-radius:999px; font-size:12.5px; font-weight:800; letter-spacing:0.02em;
+    border:1px solid var(--line); background:#0b1520; color:var(--mut);
+    transition:background .2s, border-color .2s, color .2s;
+  }
+  .delta-badge i{width:8px; height:8px; border-radius:50%; background:var(--dim); display:inline-block; flex:0 0 auto;}
+  .delta-badge .delta-mv{font-family:var(--mono); font-weight:700; opacity:0.85;}
+  .delta-badge.ok{color:#6ee7b7; border-color:#1d6f52; background:rgba(52,211,153,0.12);}
+  .delta-badge.ok i{background:var(--green); box-shadow:0 0 7px var(--green);}
+  .delta-badge.warn{color:#fcd34d; border-color:#7a5a12; background:rgba(251,191,36,0.12);}
+  .delta-badge.warn i{background:var(--amber); box-shadow:0 0 7px var(--amber);}
+  .delta-badge.bad{color:#fecaca; border-color:#7f1d1d; background:rgba(248,113,113,0.16);}
+  .delta-badge.bad i{background:var(--red); box-shadow:0 0 7px var(--red);}
+
+  /* ---------- 이상 수치 경고 배너 · 강조 (#3) ---------- */
+  .alert-banner{
+    display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px;
+    margin:0 0 12px; padding:10px 12px; border-radius:14px;
+    border:1px solid #b91c1c; background:linear-gradient(135deg, rgba(239,68,68,0.22), rgba(251,146,60,0.10));
+    color:#fee2e2; font-size:13px; font-weight:700;
+    animation:alertPulse 1.5s ease-in-out infinite;
+  }
+  .alert-banner b{color:#fff; letter-spacing:0.02em;}
+  .alert-banner .alert-chip{
+    display:inline-block; padding:2px 8px; border-radius:999px;
+    background:rgba(0,0,0,0.30); border:1px solid rgba(254,202,202,0.32);
+    font-size:12px; font-weight:700; white-space:nowrap;
+  }
+  .alert-banner.cold{
+    border-color:#1e5a9a; color:#dbeafe; animation:none;
+    background:linear-gradient(135deg, rgba(96,165,250,0.22), rgba(34,211,238,0.08));
+  }
+  .alert-banner.cold .alert-chip{border-color:rgba(191,219,254,0.35);}
+  @keyframes alertPulse{
+    0%,100%{box-shadow:0 0 0 rgba(239,68,68,0);}
+    50%{box-shadow:0 0 22px rgba(239,68,68,0.42);}
+  }
+  .card.alert-low{border-color:#b91c1c; box-shadow:0 0 0 1px rgba(239,68,68,0.40), 0 10px 30px rgba(239,68,68,0.16);}
+  .card.alert-low #vTotal{color:#fca5a5;}
+  .card.alert-hot{
+    border-color:#b91c1c; background:linear-gradient(165deg, #2a1414 0%, #160c0c 70%);
+    box-shadow:0 0 0 1px rgba(239,68,68,0.40), 0 8px 24px rgba(239,68,68,0.16);
+  }
+  .card.alert-hot .val{color:#fca5a5;}
+  .card.alert-cold{
+    border-color:#1d4ed8; background:linear-gradient(165deg, #0f1d33 0%, #0b1424 70%);
+    box-shadow:0 0 0 1px rgba(96,165,250,0.40), 0 8px 24px rgba(96,165,250,0.14);
+  }
+  .card.alert-cold .val{color:#93c5fd;}
+  @media (prefers-reduced-motion: reduce){
+    .alert-banner{animation:none;}
+  }
+
+  /* ---------- 심플 모드 (#4) ---------- */
+  body.simple-mode .simple-hide{display:none !important;}
+  body.simple-mode #app{padding-bottom:calc(18px + env(safe-area-inset-bottom));}
+  body.simple-mode .hero-top{gap:14px;}
+  body.simple-mode .ring-wrap, body.simple-mode .ring{width:140px; height:140px;}
+  body.simple-mode .ring-text .pct{font-size:30px;}
+  body.simple-mode .big{font-size:clamp(40px, 12.5vw, 56px);}
+  body.simple-mode .mid{font-size:26px;}
+  body.simple-mode .lbl{font-size:13px;}
+  body.simple-mode .grid2 .stat .val{font-size:36px;}
+  body.simple-mode .grid2 .card{padding:14px 16px;}
+  body.simple-mode .switches{grid-template-columns:1fr 1fr; gap:10px;}
+  body.simple-mode .switch{min-height:108px; padding:12px 8px; gap:6px;}
+  body.simple-mode .switch .lamp{width:46px; height:22px;}
+  body.simple-mode .switch .lamp::after{width:16px; height:16px;}
+  body.simple-mode .switch.on .lamp::after{left:26px;}
+  body.simple-mode .switch .nm{font-size:15px;}
+  body.simple-mode .switch .stt{font-size:13px;}
+  body.simple-mode .ihs-note{font-size:12px;}
 </style>
 </head>
 <body>
@@ -390,6 +466,9 @@
 
   <div id="btBanner" class="banner err" hidden></div>
 
+  <!-- 이상 수치 경고 배너 (#3) -->
+  <div id="alertBanner" class="alert-banner" hidden></div>
+
   <!-- 연결 -->
   <section class="card">
     <div class="card-head"><h2>연결</h2><span class="right num" id="devName">—</span></div>
@@ -406,10 +485,10 @@
   </section>
 
   <!-- 경고 배너 -->
-  <div id="warnBox" class="warnbox" hidden></div>
+  <div id="warnBox" class="warnbox simple-hide" hidden></div>
 
   <!-- 히어로 -->
-  <section class="card hero">
+  <section class="card hero" id="cardHero">
     <div class="hero-top">
       <div class="ring-wrap">
         <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
@@ -434,7 +513,7 @@
         <div class="lbl" style="margin-top:4px">전력 <span class="num" id="powerVal" style="color:#dbe9f7">—</span></div>
       </div>
     </div>
-    <div class="hero-foot">
+    <div class="hero-foot simple-hide">
       <span>업데이트 <span class="num" id="lastUpdate">—</span></span>
       <span>·</span>
       <span>편차 <span class="num" id="vDeltaFoot">—</span></span>
@@ -444,20 +523,24 @@
   </section>
 
   <!-- 셀 -->
-  <section class="card">
+  <section class="card simple-hide">
     <div class="card-head"><h2>셀 밸런스</h2><span class="right" id="cellDelta">편차 — mV</span></div>
+    <div class="health-row">
+      <span class="lbl">셀 편차 진단</span>
+      <span id="cellHealth" class="delta-badge"><i></i>편차 진단 —</span>
+    </div>
     <div id="cells" class="cells"></div>
     <div class="hint" id="cellNote">최소/최대 셀과 편차(Δ, Volt_max−Volt_min)는 APK 공식 그대로입니다.</div>
   </section>
 
   <!-- 온도 -->
   <div class="grid2">
-    <div class="card stat">
+    <div class="card stat" id="cardBmsT">
       <div class="lbl">BMS 온도</div>
       <div class="val" id="tBms">--</div>
       <div class="sub" id="tBmsSub">nTemp · 65℃↑ 주의</div>
     </div>
-    <div class="card stat">
+    <div class="card stat" id="cardBatT">
       <div class="lbl">배터리 온도</div>
       <div class="val" id="tBat">--</div>
       <div class="sub" id="tBatSub">nTemp2 · 70℃↑ 주의</div>
@@ -465,13 +548,13 @@
   </div>
 
   <!-- 상태 배지 -->
-  <section class="card">
+  <section class="card simple-hide">
     <div class="card-head"><h2>상태</h2><span class="right" id="stInfo">ST —</span></div>
     <div id="badges" class="badges"></div>
   </section>
 
   <!-- 예상 시간 / 누적 -->
-  <section class="card">
+  <section class="card simple-hide">
     <div class="card-head"><h2>예상 시간 · 누적</h2><span class="right" id="timeNote">—</span></div>
     <div class="kv"><span>충전완료 예상</span><b id="tCharge" class="dimv">—</b></div>
     <div class="kv"><span>사용가능 예상</span><b id="tUse" class="dimv">—</b></div>
@@ -483,7 +566,7 @@
   </section>
 
   <!-- 그래프 -->
-  <section class="card">
+  <section class="card simple-hide">
     <div class="card-head"><h2>추이</h2><span class="right">최근 <b id="chartN">0</b>개</span></div>
     <div class="chart-lbl"><span>전압 (V)</span><span class="num" id="chVLast">—</span></div>
     <canvas id="chV" class="chart" height="120"></canvas>
@@ -495,7 +578,7 @@
   <section class="card">
     <div class="card-head"><h2>제어</h2><span class="right" id="ctrlHint">연결 후 사용 가능</span></div>
     <div class="switches">
-      <button class="switch" id="swWake" type="button" disabled>
+      <button class="switch simple-hide" id="swWake" type="button" disabled>
         <span class="lamp"></span><span class="nm">WAKE_UP</span><span class="stt" id="swWakeSt">OFF</span>
       </button>
       <button class="switch" id="swAuto" type="button" disabled>
@@ -509,7 +592,7 @@
       <b>IHS-AUTO</b>: 시동 시 5℃까지 히팅<br>
       <b>IHS-MANUAL</b>: 시동 무관 ON 시 5℃까지 히팅 <span class="warn-txt">(주차 중 배터리 소모 주의)</span>
     </div>
-    <div class="park-row">
+    <div class="park-row simple-hide">
       <button class="park" id="btnPark" type="button" disabled>
         <span class="holdfill" id="parkFill"></span>
         <span class="inner"><span class="p">P</span><span class="t">장기주차</span><span class="s" id="parkSub">누르고 5초</span></span>
@@ -519,16 +602,16 @@
         <span id="parkHint">연결 후 사용 가능</span>
       </div>
     </div>
-    <div class="cmd-row">
+    <div class="cmd-row simple-hide">
       <button class="btn small" id="btnCl" type="button" disabled>누적 초기화<code>#cl</code></button>
       <button class="btn small warn" id="btnRs" type="button" disabled>리셋<code>#Rs</code></button>
       <button class="btn small warn" id="btnEx" type="button" disabled>Ex 종료<code>#Ex</code></button>
     </div>
-    <div class="hint">스위치는 현재 상태의 반대로 전송합니다(예: WAKE_UP ON → <code>#w0</code>). APK butt()/butt_h() 로직과 동일.</div>
+    <div class="hint simple-hide">스위치는 현재 상태의 반대로 전송합니다(예: WAKE_UP ON → <code>#w0</code>). APK butt()/butt_h() 로직과 동일.</div>
   </section>
 
   <!-- 원시 패킷 로그 -->
-  <details class="dbg" id="dbgDetails">
+  <details class="dbg simple-hide" id="dbgDetails">
     <summary>원시 패킷 로그 (RX / TX · 최근 30줄)</summary>
     <div class="dbg-body">
       <div class="row">
@@ -541,7 +624,7 @@
   </details>
 
   <!-- 도움말 -->
-  <details class="help">
+  <details class="help simple-hide">
     <summary>사용법 · Bluefy 안내 · APK에서 확인한 프로토콜</summary>
     <div class="help-body">
       <p><b>아이폰에서 쓰기</b> — 기본 Safari는 Web Bluetooth를 지원하지 않습니다. App Store의 <b>Bluefy – Web BLE Browser</b>에서 이 페이지를 <b>https 주소</b>로 여세요(Bluefy는 보안 연결(https)에서만 Bluetooth를 허용하며, 로컬 파일(file://)이나 IP:포트 주소로는 Bluetooth가 동작하지 않습니다 → GitHub Pages·Cloudflare Pages 같은 무료 https 호스팅에 이 파일 하나를 올려 두면 됩니다). PC/Mac은 Chrome·Edge에서(https 또는 localhost) 동작합니다.</p>
@@ -563,13 +646,21 @@
     </div>
   </details>
 
-  <div class="hint" style="text-align:center; padding:4px 0 0">외부 리소스 없이 한 파일로 동작 · 데이터는 이 브라우저 밖으로 나가지 않습니다.</div>
+  <div class="hint simple-hide" style="text-align:center; padding:4px 0 0">외부 리소스 없이 한 파일로 동작 · 데이터는 이 브라우저 밖으로 나가지 않습니다.</div>
 </div>
 
 <!-- ============ 설정 시트 ============ -->
 <div id="menu" class="overlay" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-label="설정">
     <div class="sheet-head"><h3>설정</h3><button id="menuClose" class="btn tiny" type="button">닫기</button></div>
+
+    <div class="field">
+      <label>심플 모드</label>
+      <div class="row">
+        <button id="btnSimpleToggle" class="btn small" type="button">심플 모드 OFF</button>
+      </div>
+      <div class="hint">켜면 <b>SOC · 총전압 · 전류 · 온도 · IHS 스위치(AUTO/MANUAL)</b>만 크게 보여 줍니다. 셀 전압·상태 배지·누적 초기화/리셋/Ex 종료·로그는 숨겨지고, 이 설정(⚙)에서 언제든 끌 수 있습니다.</div>
+    </div>
 
     <div class="field">
       <label>배터리 용량 (Ah)</label>
@@ -586,7 +677,15 @@
       <div class="row">
         <button id="btnSfxToggle" class="btn small" type="button">효과음 ON</button>
       </div>
-      <div class="hint">iOS 웹 브라우저는 진동 API를 지원하지 않아 짧은 클릭음과 화면 반짝임으로 대신 알려 드립니다. 안드로이드는 진동도 함께 울립니다.</div>
+      <div class="hint">iOS 웹 브라우저는 진동 API를 지원하지 않아 짧은 클릭음과 화면 반짝임으로 대신 알려 드립니다. 안드로이드는 진동도 함께 울립니다. 이 설정을 OFF로 하면 이상 경고음도 울리지 않습니다.</div>
+    </div>
+
+    <div class="field">
+      <label>이상 경고음 (저전압 · 과열 · 저온)</label>
+      <div class="row">
+        <button id="btnAlertSfxToggle" class="btn small" type="button">이상 경고음 ON</button>
+      </div>
+      <div class="hint">화면이 켜져 있을 때만, 총전압 12.40V 이하 · 온도 45℃ 이상 · 5℃ 이하를 같은 유형 30초에 한 번씩 짧게 알려 드립니다. 위 “효과음”이 ON일 때만 울립니다.</div>
     </div>
 
     <div class="field">
@@ -597,14 +696,6 @@
         <button id="btnRmPw" class="btn small warn" type="button">암호 삭제</button>
       </div>
       <div class="hint">잠금은 이 페이지를 여는 사람에게만 보이는 편의 기능입니다. 저장된 암호는 해시로만 보관하며 외부로 보내지 않습니다.</div>
-    </div>
-
-    <div class="field">
-      <label>기기 / 프로토콜</label>
-      <div class="hint">
-        Service <code>0000fff0-…</code> · Notify <code>0000fff1-…</code> · Write <code>0000fff2-…</code><br>
-        수신 <code>$M</code>…<code>\r</code> · 송신 <code>#w1 #w0 #s1 #s0 #m1 #m0 #pk #cl #Rs #Ex</code> + <code>\r</code>
-      </div>
     </div>
   </div>
 </div>
@@ -1151,6 +1242,19 @@
   /* ---------- 터치 피드백 (웹 오디오 클릭음 + 안드로이드 진동 + 반짝임) ---------- */
   var LS_SFX = 'yahad.webble.sfx.v1';
   var sfxEnabled = (lsGet(LS_SFX) !== '0');
+  var LS_ALERT_SFX = 'yahad.webble.alertsfx.v1';
+  var alertsSfxEnabled = (lsGet(LS_ALERT_SFX) !== '0');
+  var LS_SIMPLE = 'yahad.webble.simple.v1';
+  var simpleMode = false;
+
+  /* 이상 수치 기준 (#3) */
+  var ALERT_LOWV = 1240;        // 0.01V 단위 → 12.40V 이하
+  var ALERT_HOT  = 45;          // ℃ 이상
+  var ALERT_COLD = 5;           // ℃ 이하
+  var TEMP_SENTINEL = -55;      // fmtTemp 가 '---℃' 로 표시하는 무효값
+  var ALERT_COOLDOWN_MS = 30000;
+  var alertLastAt = { lowV: 0, hot: 0, cold: 0 };
+  var alertLastHtml = '';
   var audioCtx = null;
   function getAudioCtx() {
     if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
@@ -1211,6 +1315,112 @@
         osc.start(now); osc.stop(now + 0.05);
       }
     } catch (e) {}
+  }
+
+  /* ---------- 이상 수치 경고음 · 강조 (#3) ---------- */
+  function playAlertSound(type) {
+    var ctx = getAudioCtx();
+    if (!ctx) return;
+    try {
+      var now = ctx.currentTime;
+      function beep(freq, start, dur, vol, wave) {
+        var osc = ctx.createOscillator();
+        var g = ctx.createGain();
+        osc.type = wave || 'square';
+        osc.frequency.setValueAtTime(freq, start);
+        g.gain.setValueAtTime(0.0001, start);
+        g.gain.exponentialRampToValueAtTime(vol, start + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+        osc.connect(g); g.connect(ctx.destination);
+        osc.start(start); osc.stop(start + dur + 0.03);
+      }
+      if (type === 'lowV') { beep(880, now, 0.14, 0.10); beep(660, now + 0.18, 0.20, 0.10); }
+      else if (type === 'hot') { beep(1100, now, 0.10, 0.10); beep(1100, now + 0.14, 0.10, 0.10); beep(1100, now + 0.28, 0.16, 0.10); }
+      else { beep(520, now, 0.16, 0.10); beep(420, now + 0.20, 0.24, 0.10); }
+    } catch (e) {}
+  }
+
+  function updateAlerts(p) {
+    var hero = $('cardHero'), cBms = $('cardBmsT'), cBat = $('cardBatT'), bn = $('alertBanner');
+    if (!p) {
+      if (hero) hero.classList.remove('alert-low');
+      if (cBms) cBms.classList.remove('alert-hot', 'alert-cold');
+      if (cBat) cBat.classList.remove('alert-hot', 'alert-cold');
+      if (bn) { bn.hidden = true; bn.innerHTML = ''; bn.className = 'alert-banner'; }
+      alertLastHtml = '';
+      return;
+    }
+    var lowV = (p.nVolt > 0 && p.nVolt <= ALERT_LOWV);
+    var bmsValid = p.nTemp !== TEMP_SENTINEL, batValid = p.nTemp2 !== TEMP_SENTINEL;
+    var bmsHot = bmsValid && p.nTemp >= ALERT_HOT, batHot = batValid && p.nTemp2 >= ALERT_HOT;
+    var bmsCold = bmsValid && p.nTemp <= ALERT_COLD, batCold = batValid && p.nTemp2 <= ALERT_COLD;
+    var hot = bmsHot || batHot, cold = bmsCold || batCold;
+
+    if (hero) hero.classList.toggle('alert-low', lowV);
+    if (cBms) { cBms.classList.toggle('alert-hot', bmsHot); cBms.classList.toggle('alert-cold', bmsCold); }
+    if (cBat) { cBat.classList.toggle('alert-hot', batHot); cBat.classList.toggle('alert-cold', batCold); }
+
+    var items = [];
+    if (lowV) items.push({ key: 'lowV', text: '저전압 ' + p.V.toFixed(2) + 'V (≤ 12.40V)' });
+    if (hot) {
+      var hn = [];
+      if (bmsHot) hn.push('BMS ' + p.nTemp + '℃');
+      if (batHot) hn.push('배터리 ' + p.nTemp2 + '℃');
+      items.push({ key: 'hot', text: '과열 ' + hn.join(' / ') + ' (≥ 45℃)' });
+    }
+    if (cold) {
+      var cn = [];
+      if (bmsCold) cn.push('BMS ' + p.nTemp + '℃');
+      if (batCold) cn.push('배터리 ' + p.nTemp2 + '℃');
+      items.push({ key: 'cold', text: '저온 ' + cn.join(' / ') + ' (≤ 5℃)' });
+    }
+
+    if (bn) {
+      if (items.length) {
+        var anyDanger = lowV || hot;
+        var html = '<b>⚠ 이상 수치</b>';
+        for (var i = 0; i < items.length; i++) html += '<span class="alert-chip">' + items[i].text + '</span>';
+        bn.className = 'alert-banner' + (anyDanger ? '' : ' cold');
+        if (html !== alertLastHtml) { bn.innerHTML = html; alertLastHtml = html; }
+        bn.hidden = false;
+      } else {
+        bn.hidden = true;
+        if (alertLastHtml) { bn.innerHTML = ''; alertLastHtml = ''; }
+      }
+    }
+
+    /* 경고음: 효과음·이상 경고음이 모두 ON이고 화면이 보일 때만, 같은 유형 30초 쿨다운 */
+    if (items.length && !document.hidden && sfxEnabled && alertsSfxEnabled) {
+      var now = Date.now(), due = [];
+      for (var k = 0; k < items.length; k++) {
+        if (now - alertLastAt[items[k].key] >= ALERT_COOLDOWN_MS) due.push(items[k].key);
+      }
+      if (due.length) {
+        for (var q = 0; q < due.length; q++) alertLastAt[due[q]] = now;
+        playAlertSound(due[0]);
+      }
+    }
+  }
+
+  /* ---------- 셀 편차 진단 배지 (#2) ---------- */
+  function updateCellHealth(d) {
+    var el = $('cellHealth'); if (!el) return;
+    if (!d) { el.className = 'delta-badge'; el.innerHTML = '<i></i>편차 진단 —'; return; }
+    var mv = d.vDelta * 10;   // 0.01V → mV
+    var lvl, txt;
+    if (mv <= 30) { lvl = 'ok'; txt = '정상 · 균형 양호'; }
+    else if (mv <= 49) { lvl = 'warn'; txt = '주의 · 밸런싱 확인'; }
+    else { lvl = 'bad'; txt = '경고 · 편차 큼'; }
+    el.className = 'delta-badge ' + lvl;
+    el.innerHTML = '<i></i>' + txt + ' <span class="delta-mv">' + mv + ' mV</span>';
+  }
+
+  /* ---------- 심플 모드 (#4) ---------- */
+  function applySimpleMode() {
+    document.body.classList.toggle('simple-mode', simpleMode);
+    var b = $('btnSimpleToggle');
+    if (b) b.textContent = simpleMode ? '심플 모드 ON' : '심플 모드 OFF';
+    renderCharts();  // 숨김/표시 전환 시 캔버스 크기 재계산
   }
 
   /* ---------- 전송 ---------- */
@@ -1501,6 +1711,8 @@
     $('whah').textContent = '—'; $('stVolt').textContent = '—';
     $('pkAmp').textContent = '—'; $('fwVer').textContent = '—';
     $('warnBox').hidden = true; $('warnBox').innerHTML = '';
+    updateAlerts(null);
+    updateCellHealth(null);
     $('chVLast').textContent = '—'; $('chALast').textContent = '—';
     $('chVLast').textContent = '—';
     renderCapInfo();
@@ -1540,6 +1752,7 @@
     /* 셀 */
     $('vDeltaFoot').textContent = (d.vDelta * 10) + ' mV';
     $('cellDelta').textContent = '편차 ' + (d.vDelta * 10) + ' mV · 최소 C' + d.vMinCell + ' / 최대 C' + d.vMaxCell;
+    updateCellHealth(d);
     for (var i = 0; i < 4; i++) {
       var v01 = p.ss[i];
       var pct = ((v01 - 280) / (350 - 280)) * 100;
@@ -1587,6 +1800,8 @@
       for (var w = 0; w < d.warns.length; w++) wh += '<div class="warnline ' + d.warns[w].level + '">⚠ ' + d.warns[w].text + '</div>';
       wb.innerHTML = wh;
     } else { wb.hidden = true; wb.innerHTML = ''; }
+
+    updateAlerts(p);
 
     /* 예상 시간 */
     $('timeNote').textContent = d.timeKind === 'none' ? d.timeText : (d.timeKind === 'charge' ? '충전 중' : '방전 중');
@@ -1828,9 +2043,11 @@
     // localStorage 용량 (먼저 읽어야 첫 렌더의 용량 표시가 맞음)
     var savedCap = lsGet(LS_CAP);
     if (savedCap) { var n = parseInt(savedCap, 10); if (n > 0) state.manualCapAh = n; }
+    simpleMode = (lsGet(LS_SIMPLE) === '1');
 
     buildCells();
     renderClear();
+    applySimpleMode();
     showBtBannerIfNeeded();
 
     // 잠금
@@ -1936,6 +2153,26 @@
         lsSet(LS_SFX, sfxEnabled ? '1' : '0');
         $('btnSfxToggle').textContent = sfxEnabled ? '효과음 ON' : '효과음 OFF';
         hapticFeedback('tap', $('btnSfxToggle'));
+      });
+    }
+    if ($('btnAlertSfxToggle')) {
+      $('btnAlertSfxToggle').textContent = alertsSfxEnabled ? '이상 경고음 ON' : '이상 경고음 OFF';
+      $('btnAlertSfxToggle').addEventListener('click', function () {
+        alertsSfxEnabled = !alertsSfxEnabled;
+        lsSet(LS_ALERT_SFX, alertsSfxEnabled ? '1' : '0');
+        $('btnAlertSfxToggle').textContent = alertsSfxEnabled ? '이상 경고음 ON' : '이상 경고음 OFF';
+        hapticFeedback('tap', $('btnAlertSfxToggle'));
+        if (alertsSfxEnabled && !sfxEnabled) toast('효과음이 OFF라 경고음은 울리지 않습니다');
+      });
+    }
+    if ($('btnSimpleToggle')) {
+      $('btnSimpleToggle').textContent = simpleMode ? '심플 모드 ON' : '심플 모드 OFF';
+      $('btnSimpleToggle').addEventListener('click', function () {
+        simpleMode = !simpleMode;
+        lsSet(LS_SIMPLE, simpleMode ? '1' : '0');
+        applySimpleMode();
+        hapticFeedback('tap', $('btnSimpleToggle'));
+        toast(simpleMode ? '심플 모드 ON — 핵심 항목만 표시합니다' : '심플 모드 OFF — 전체 화면을 표시합니다');
       });
     }
     $('btnLockNow').addEventListener('click', function () {
