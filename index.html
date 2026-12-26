@@ -405,25 +405,78 @@
     .alert-banner{animation:none;}
   }
 
-  /* ---------- 심플 모드 (#4) ---------- */
+  /* ---------- 심플 모드 (#4) — 셀 1~4 포함 한 화면(375~393×800) 배치 ---------- */
   body.simple-mode .simple-hide{display:none !important;}
-  body.simple-mode #app{padding-bottom:calc(18px + env(safe-area-inset-bottom));}
-  body.simple-mode .hero-top{gap:14px;}
-  body.simple-mode .ring-wrap, body.simple-mode .ring{width:140px; height:140px;}
-  body.simple-mode .ring-text .pct{font-size:30px;}
-  body.simple-mode .big{font-size:clamp(40px, 12.5vw, 56px);}
-  body.simple-mode .mid{font-size:26px;}
-  body.simple-mode .lbl{font-size:13px;}
-  body.simple-mode .grid2 .stat .val{font-size:36px;}
-  body.simple-mode .grid2 .card{padding:14px 16px;}
-  body.simple-mode .switches{grid-template-columns:repeat(3,1fr); gap:8px;}
-  body.simple-mode .switch{min-height:104px; padding:12px 4px; gap:6px;}
-  body.simple-mode .switch .lamp{width:46px; height:22px;}
-  body.simple-mode .switch .lamp::after{width:16px; height:16px;}
-  body.simple-mode .switch.on .lamp::after{left:26px;}
-  body.simple-mode .switch .nm{font-size:clamp(11px, 3.5vw, 13.5px); letter-spacing:0.01em; white-space:nowrap;}
-  body.simple-mode .switch .stt{font-size:13px;}
-  body.simple-mode .ihs-note{font-size:12px;}
+  body.simple-mode #app{padding:calc(6px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom)) 10px;}
+  body.simple-mode .topbar{padding:4px 2px 6px; margin-bottom:2px; gap:6px;}
+  body.simple-mode .brand b{font-size:16px;}
+  body.simple-mode .brand small{font-size:10px;}
+  body.simple-mode #btnMenu{width:34px; height:34px; border-radius:10px; font-size:16px;}
+  body.simple-mode .conn-pill{padding:4px 9px; font-size:11.5px;}
+  body.simple-mode .alert-banner{margin-bottom:8px; padding:7px 10px; font-size:12px;}
+
+  /* 카드 공통: 여백·라운드 축소 */
+  body.simple-mode .card{padding:9px 12px; margin:0 0 8px; border-radius:16px;}
+  body.simple-mode .card-head{margin-bottom:6px;}
+  body.simple-mode .card-head h2{font-size:12px;}
+  body.simple-mode .card-head .right{font-size:11.5px;}
+
+  /* 상단 연결 카드 */
+  body.simple-mode #cardConn .btn{padding:8px 10px; font-size:13.5px; border-radius:10px;}
+  body.simple-mode #cardConn .row{margin-top:6px !important;}
+  body.simple-mode #cardConn .btn.small{padding:6px 10px; font-size:12.5px;}
+  /* BLE 연결 중에는 [연결 해제]까지 3버튼 한 줄로 (미지원 브라우저는 기존 2열 그대로) */
+  body.simple-mode #cardConn .btn-row:has(#btnDisconnect:not([hidden])){grid-template-columns:repeat(3, 1fr); gap:6px;}
+  body.simple-mode #cardConn .btn-row:has(#btnDisconnect:not([hidden])) .btn{grid-column:auto; padding:7px 4px; font-size:12px; white-space:nowrap;}
+  body.simple-mode #cardConn .row .hint,
+  body.simple-mode #connHint{display:none;}
+
+  /* 히어로 (SOC 링·총전압·전류) */
+  body.simple-mode .hero{padding-bottom:8px;}
+  body.simple-mode .hero-top{gap:12px;}
+  body.simple-mode .ring-wrap, body.simple-mode .ring{width:106px; height:106px;}
+  body.simple-mode .ring-text .pct{font-size:24px;}
+  body.simple-mode .ring-text .cap{font-size:10px; margin-top:2px;}
+  body.simple-mode .hero .lbl{font-size:12px;}
+  body.simple-mode .big{font-size:clamp(33px, 10vw, 44px);}
+  body.simple-mode .big .unit{font-size:14px;}
+  body.simple-mode .mid{font-size:21px; margin-top:0;}
+  body.simple-mode .mid .unit{font-size:13px;}
+
+  /* 셀 밸런스: CELL 1~4 한 줄 4열 → 바로 아래 편차·건강 진단 배지 1줄 */
+  body.simple-mode #cardCells{display:flex; flex-direction:column;}
+  body.simple-mode #cardCells .card-head{order:1;}
+  body.simple-mode #cardCells #cells{order:2;}
+  body.simple-mode #cardCells .health-row{order:3;}
+  body.simple-mode #cardCells #cellNote{display:none;}
+  body.simple-mode #cells{display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:6px;}
+  body.simple-mode #cells .cell{display:flex; flex-direction:column; align-items:stretch; gap:3px; min-width:0; padding:5px 4px 6px; border-radius:10px; background:#0b1520; border:1px solid var(--line);}
+  body.simple-mode #cells .cell .cname{order:1; font-size:10px; line-height:1.1; text-align:center; letter-spacing:0.04em; text-transform:uppercase;}
+  body.simple-mode #cells .cell .cval{order:2; text-align:center; font-size:clamp(15px, 4.6vw, 19px); line-height:1.15; white-space:nowrap;}
+  body.simple-mode #cells .cell .cval small{font-size:9px;}
+  body.simple-mode #cells .cell .cbar{order:3; height:6px; border-radius:999px; border:none;}
+  body.simple-mode #cells .cell .cfill{border-radius:999px;}
+  body.simple-mode #cardCells .health-row{margin:6px 0 0; gap:6px; flex-wrap:nowrap; white-space:nowrap;}
+  body.simple-mode #cardCells .health-row .lbl{font-size:11.5px;}
+  body.simple-mode .delta-badge{padding:3px 9px; font-size:12px; gap:5px;}
+
+  /* 온도 2칸 */
+  body.simple-mode .grid2{gap:8px; margin:0 0 8px;}
+  body.simple-mode .grid2 .card{padding:8px 12px; margin:0; border-radius:16px;}
+  body.simple-mode .grid2 .stat .lbl{font-size:12px;}
+  body.simple-mode .grid2 .stat .val{font-size:28px;}
+  body.simple-mode .grid2 .stat .val small{font-size:12px;}
+  body.simple-mode .grid2 .stat .sub{font-size:10.5px; margin-top:0;}
+
+  /* 제어: 스위치 3열 (WAKE_UP / IHS-AUTO / IHS-MANUAL) */
+  body.simple-mode .switches{grid-template-columns:repeat(3, 1fr); gap:6px; margin-bottom:8px;}
+  body.simple-mode .switch{min-height:0; padding:8px 4px; gap:4px; border-radius:12px;}
+  body.simple-mode .switch .lamp{width:42px; height:20px;}
+  body.simple-mode .switch .lamp::after{top:2px; left:2px; width:14px; height:14px;}
+  body.simple-mode .switch.on .lamp::after{left:24px;}
+  body.simple-mode .switch .nm{font-size:clamp(11px, 3.4vw, 13px); letter-spacing:0.01em; white-space:nowrap;}
+  body.simple-mode .switch .stt{font-size:12.5px;}
+  body.simple-mode .ihs-note{margin:0; padding:6px 8px; font-size:11px; line-height:1.45; border-radius:9px;}
 </style>
 </head>
 <body>
@@ -470,7 +523,7 @@
   <div id="alertBanner" class="alert-banner" hidden></div>
 
   <!-- 연결 -->
-  <section class="card">
+  <section class="card" id="cardConn">
     <div class="card-head"><h2>연결</h2><span class="right num" id="devName">—</span></div>
     <div class="btn-row">
       <button id="btnConnect" class="btn primary" type="button">YB 기기 찾기</button>
@@ -522,8 +575,8 @@
     </div>
   </section>
 
-  <!-- 셀 -->
-  <section class="card simple-hide">
+  <!-- 셀 (심플 모드에서도 표시 — body.simple-mode CSS로 4열 컴팩트 배치) -->
+  <section class="card" id="cardCells">
     <div class="card-head"><h2>셀 밸런스</h2><span class="right" id="cellDelta">편차 — mV</span></div>
     <div class="health-row">
       <span class="lbl">셀 편차 진단</span>
@@ -658,7 +711,7 @@
       <div class="row">
         <button id="btnSimpleToggle" class="btn small" type="button">심플 모드 OFF</button>
       </div>
-      <div class="hint">켜면 <b>SOC · 총전압 · 전류 · 온도 · IHS 스위치(AUTO/MANUAL)</b>만 크게 보여 줍니다. 셀 전압·상태 배지·누적 초기화/리셋/Ex 종료·로그는 숨겨지고, 이 설정(⚙)에서 언제든 끌 수 있습니다.</div>
+      <div class="hint">켜면 <b>SOC · 총전압 · 전류 · 셀 1~4 밸런스(편차 진단) · 온도 2칸 · 스위치 3종(WAKE_UP/IHS-AUTO/IHS-MANUAL)</b>만 한 화면에 컴팩트하게 보여 줍니다. 상태 배지·그래프·장기주차·누적 초기화/리셋/Ex 종료·로그는 숨겨지고, 이 설정(⚙)에서 언제든 끌 수 있습니다.</div>
     </div>
 
     <div class="field">
