@@ -416,12 +416,12 @@
   body.simple-mode .lbl{font-size:13px;}
   body.simple-mode .grid2 .stat .val{font-size:36px;}
   body.simple-mode .grid2 .card{padding:14px 16px;}
-  body.simple-mode .switches{grid-template-columns:1fr 1fr; gap:10px;}
-  body.simple-mode .switch{min-height:108px; padding:12px 8px; gap:6px;}
+  body.simple-mode .switches{grid-template-columns:repeat(3,1fr); gap:8px;}
+  body.simple-mode .switch{min-height:104px; padding:12px 4px; gap:6px;}
   body.simple-mode .switch .lamp{width:46px; height:22px;}
   body.simple-mode .switch .lamp::after{width:16px; height:16px;}
   body.simple-mode .switch.on .lamp::after{left:26px;}
-  body.simple-mode .switch .nm{font-size:15px;}
+  body.simple-mode .switch .nm{font-size:clamp(11px, 3.5vw, 13.5px); letter-spacing:0.01em; white-space:nowrap;}
   body.simple-mode .switch .stt{font-size:13px;}
   body.simple-mode .ihs-note{font-size:12px;}
 </style>
@@ -578,7 +578,7 @@
   <section class="card">
     <div class="card-head"><h2>제어</h2><span class="right" id="ctrlHint">연결 후 사용 가능</span></div>
     <div class="switches">
-      <button class="switch simple-hide" id="swWake" type="button" disabled>
+      <button class="switch" id="swWake" type="button" disabled>
         <span class="lamp"></span><span class="nm">WAKE_UP</span><span class="stt" id="swWakeSt">OFF</span>
       </button>
       <button class="switch" id="swAuto" type="button" disabled>
@@ -607,7 +607,6 @@
       <button class="btn small warn" id="btnRs" type="button" disabled>리셋<code>#Rs</code></button>
       <button class="btn small warn" id="btnEx" type="button" disabled>Ex 종료<code>#Ex</code></button>
     </div>
-    <div class="hint simple-hide">스위치는 현재 상태의 반대로 전송합니다(예: WAKE_UP ON → <code>#w0</code>). APK butt()/butt_h() 로직과 동일.</div>
   </section>
 
   <!-- 원시 패킷 로그 -->
